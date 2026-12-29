@@ -1,6 +1,6 @@
 // 명소의 상징 건물. 단위 m, 앞면은 +z. 크기는 알려진 치수를 바탕으로 단순하게 만들었다.
 import * as T from 'three';
-const C = { tile: '#454c50', ridge: '#dcdcd4', red: '#96412f', green: '#3f7a66', wall: '#e9e1cd', stone: '#cfcabd', stone2: '#b9b3a4', wood: '#6d4a34', steel: '#eef1f1' };
+const C = { tile: '#4d565f', ridge: '#d9d2c3', red: '#8f4a38', green: '#5a7f6d', wall: '#e9dfc8', stone: '#cbc1ae', stone2: '#b9b3a4', wood: '#6d4a34', steel: '#eae6dd' };
 export const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.92, ...o });
 const mats = {}; const M = (c) => (mats[c] ||= mat(c));
 const mesh = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, typeof m === 'string' ? M(m) : m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };

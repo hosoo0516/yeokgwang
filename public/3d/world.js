@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { gridAt } from '../shade.js';
 import { LANDMARKS, mat, box } from './landmarks.js';
+import { water as waterMat, earthy } from './sky.js';
 const R = Math.PI / 180;
 const std = (c, o = {}) => mat(c, { roughness: 0.95, ...o });
 const over = (n) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 2 });
@@ -26,7 +27,7 @@ function roads(g, list, y) {
       for (let c = 0; c < 6; c++) nor.push(0, 1, 0);
     }
   }
-  const o = new T.Mesh(geo(pos, nor), std('#efeee8', { side: T.DoubleSide, ...over(3) })); o.receiveShadow = true; g.add(o);
+  const o = new T.Mesh(geo(pos, nor), earthy(std('#e0d7c6', { side: T.DoubleSide, ...over(3) }))); o.receiveShadow = true; g.add(o);
 }
 function ground(g, grid, color, r0 = 0) {
   const pos = [], col = [], idx = [], n = grid.n, st = (2 * grid.r) / (n - 1);
@@ -35,7 +36,7 @@ function ground(g, grid, color, r0 = 0) {
     const x = -grid.r + i * st, z = -grid.r + j * st; if (r0 && Math.max(Math.abs(x), Math.abs(x + st), Math.abs(z), Math.abs(z + st)) < r0) continue;
     const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, d, b, c);
   }
-  const ge = geo(pos, null, col); ge.setIndex(idx); ge.computeVertexNormals(); const o = put(g, ge, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); return o;
+  const ge = geo(pos, null, col); ge.setIndex(idx); ge.computeVertexNormals(); const o = put(g, ge, earthy(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))); return o;
 }
 // 가장 작은 직사각형으로 감싸 한옥 지붕을 얹는다
 function hanokRoof(p, y, pos) {
@@ -59,12 +60,12 @@ function hanokRoof(p, y, pos) {
     const c = I.map((q) => new T.Vector2(...q)); for (const f of T.ShapeUtils.triangulateShape(c, [])) tri(...f.map((i) => [c[i].x, y + 1.5, c[i].y]));
   }
 }
-const PASTEL = ['#f3ead7', '#f2c6a8', '#a9d3dc', '#f4d98f', '#c7dfb4', '#eab3ae', '#dfe6ea', '#b9c8e4', '#fff6e6'];
+const PASTEL = ['#ece0cb', '#dfb79c', '#a9c0c2', '#e3cb94', '#b9c4a2', '#d3a097', '#d9d8d0', '#a9b5c4', '#f0e6d3'];
 function buildings(g, list) {
   const pos = [], nor = [], col = [], roof = [];
   list.forEach(([kind, h, base, ...f], id) => {
     const p = []; for (let i = 0; i < f.length; i += 2) p.push(new T.Vector2(f[i], -f[i + 1])); if (T.ShapeUtils.isClockWise(p)) p.reverse();
-    const top = base + h, c = rgb(kind === 1 ? '#e4dac6' : kind === 2 ? PASTEL[(id * 7) % PASTEL.length] : ['#f1efe9', '#ebe8e0', '#f4f2ee', '#e6e6e2'][id % 4]), cap = kind === 2 ? rgb(['#5f8f86', '#b9b4a8', '#b6674e', '#c9c5ba'][id % 4]) : c;
+    const top = base + h, c = rgb(kind === 1 ? '#e6dac2' : kind === 2 ? PASTEL[(id * 7) % PASTEL.length] : ['#e8dfd0', '#ded4c4', '#ede6da', '#d6cec1'][id % 4]), cap = kind === 2 ? rgb(['#6f8a80', '#b3aa9a', '#a9705a', '#c4b8a5'][id % 4]) : c;
     if (kind === 1) hanokRoof(p, top - 0.1, roof);
     else for (const t of T.ShapeUtils.triangulateShape(p, [])) for (const i of t) { pos.push(p[i].x, top, -p[i].y); nor.push(0, 1, 0); col.push(...cap); }
     p.forEach((a, i) => {
@@ -73,28 +74,28 @@ function buildings(g, list) {
     });
   });
   if (pos.length) put(g, geo(pos, nor, col), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-  if (roof.length) put(g, geo(roof), std('#474e52', { side: T.DoubleSide, flatShading: true }));
+  if (roof.length) put(g, geo(roof), std('#4d5863', { side: T.DoubleSide, flatShading: true }));
 }
 function trees(g, list) {
   if (!list.length) return; const m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(), top = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), std('#fff'), list.length * 2), tr = new T.InstancedMesh(new T.CylinderGeometry(0.13, 0.2, 1, 7), std('#7a6250'), list.length);
   list.forEach(([x, y, z, k], i) => {
     const h = 7.5 * k; m.compose(new T.Vector3(x, y + h * 0.24, z), q, new T.Vector3(k, h * 0.5, k)); tr.setMatrixAt(i, m);
     m.compose(new T.Vector3(x, y + h * 0.56, z), q, new T.Vector3(2.3 * k, h * 0.27, 2.3 * k)); top.setMatrixAt(i * 2, m); m.compose(new T.Vector3(x + 0.35 * k * ((i % 3) - 1), y + h * 0.8, z + 0.3 * k * ((i % 2) * 2 - 1)), q, new T.Vector3(1.6 * k, h * 0.21, 1.6 * k)); top.setMatrixAt(i * 2 + 1, m);
-    c.set(['#7f9f6a', '#6f9468', '#8caa70', '#76976a', '#94a968'][i % 5]); top.setColorAt(i * 2, c); top.setColorAt(i * 2 + 1, c);
+    c.set(['#7f8c58', '#6c7f52', '#939a62', '#778753', '#a39c61'][i % 5]); top.setColorAt(i * 2, c); top.setColorAt(i * 2 + 1, c);
   });
   for (const o of [top, tr]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); }
 }
 
 export function buildSpot(id, map) {
   const g = new T.Group(), at = (x, z) => gridAt(Math.max(Math.abs(x), Math.abs(z)) < map.near.r ? map.near : map.far, x, z);
-  const woods = map.green.filter((f) => f[0] === 1), sand = map.green.filter((f) => f[0] === 2), C = { land: rgb('#d6d5c6'), wood: rgb('#a3b588'), sand: rgb('#f0e0b8'), hill: rgb('#a9b890') };
+  const woods = map.green.filter((f) => f[0] === 1), sand = map.green.filter((f) => f[0] === 2), C = { land: rgb('#c9c9bd'), wood: rgb('#99a672'), sand: rgb('#efddb6'), hill: rgb('#97a47c') };
   const shore = map.sea ?? null;
   ground(g, map.near, (x, z, h) => (sand.some((f) => inside(f, x, z, 1)) || (shore !== null && h < 1 && Math.hypot(x, z) < 260) ? C.sand : woods.some((f) => inside(f, x, z, 1)) || (shore !== null && h > 14) ? C.wood : C.land));
-  const st = (2 * map.near.r) / (map.near.n - 1); ground(g, map.far, (x, z, h) => (h > 35 ? C.hill : C.land), map.near.r - st * 0.2);
-  const water = std('#5aa9c0', { roughness: 0.75, ...over(2) });
-  if (shore !== null) { const s = new T.Mesh(new T.CircleGeometry(9000, 48), std('#5aa9c0', { roughness: 0.8 })); s.rotation.x = -Math.PI / 2; s.position.y = shore + 0.4; g.add(s); }
+  const st = (2 * map.near.r) / (map.near.n - 1); ground(g, map.far, (x, z, h) => (h > 22 ? C.hill : C.land), map.near.r - st * 0.2);
+  const water = waterMat(over(2));
+  if (shore !== null) { const s = new T.Mesh(new T.CircleGeometry(9000, 48), waterMat()); s.rotation.x = -Math.PI / 2; s.position.y = shore + 0.4; g.add(s); }
   for (const f of map.water) flat(g, f, at(f[0], f[1]) + 0.12, water);
-  for (const f of map.green) if (f[0] !== 2 && Math.abs(at(f[1], f[2])) < 0.05 && Math.abs(at(f[Math.floor(f.length / 4) * 2 + 1] ?? f[1], f[Math.floor(f.length / 4) * 2 + 2] ?? f[2])) < 0.05) flat(g, f, 0.03, std(f[0] ? '#a9bd8c' : '#bccb9d', over(1)), 1);
+  for (const f of map.green) if (f[0] !== 2 && Math.abs(at(f[1], f[2])) < 0.05 && Math.abs(at(f[Math.floor(f.length / 4) * 2 + 1] ?? f[1], f[Math.floor(f.length / 4) * 2 + 2] ?? f[2])) < 0.05) flat(g, f, 0.03, earthy(std(f[0] ? '#9dab72' : '#b5be87', over(1))), 1);
   roads(g, map.roads, (x, z) => at(x, z) + 0.015);
   buildings(g, map.buildings); trees(g, map.trees);
   for (const f of map.walls) for (let i = 0; i + 3 < f.length; i += 2) { // 성곽
@@ -109,11 +110,11 @@ export function buildSpot(id, map) {
 // 광안대교: 현수교 구간 900m, 주탑 간격 500m
 export function buildBridge(map) {
   const world = new T.Group(), [E1, E2] = map.bridge.ends;
-  const sea = new T.Mesh(new T.CircleGeometry(9000, 48), std('#5aa9c0', { roughness: 0.8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.5; world.add(sea);
-  for (const l of map.land) flat(world, l, -0.9, std('#cfd3c4'));
-  for (const b of map.beach) flat(world, b, 0, std('#f3e4bd'));
+  const sea = new T.Mesh(new T.CircleGeometry(9000, 48), waterMat()); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.5; world.add(sea);
+  for (const l of map.land) flat(world, l, -0.9, earthy(std('#c9c9bd')));
+  for (const b of map.beach) flat(world, b, 0, earthy(std('#f0dfbb')));
   roads(world, map.roads, () => -0.5); buildings(world, map.buildings.map(([h, ...f]) => [0, h, 0, ...f]));
-  const steel = std('#f4f6f5'), cableM = std('#dfe7e8');
+  const steel = std('#eee9df'), cableM = std('#dcd9d0');
   const a = new T.Vector3(E1[0], 0, E1[1]), b = new T.Vector3(E2[0], 0, E2[1]), L = a.distanceTo(b), u = b.clone().sub(a).normalize(), n = new T.Vector3(-u.z, 0, u.x);
   const at = (d, y, s = 0) => a.clone().addScaledVector(u, d).addScaledVector(n, s).setY(y);
   const beam = (p, q, w, h, m = steel) => { const o = new T.Mesh(new T.BoxGeometry(w, h, p.distanceTo(q)), m); o.position.copy(p).add(q).multiplyScalar(0.5); o.lookAt(q); world.add(o); };

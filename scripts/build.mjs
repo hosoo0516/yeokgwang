@@ -82,7 +82,16 @@ for (const f of ['app', 'sun', 'light', 'scene', 'places', 'views', 'genrank', '
 const all = [];
 const put = async (path, html) => { const d = new URL(`.${path}`, dist); await mkdir(d, { recursive: true }); await writeFile(new URL('index.html', d), html); all.push(path); };
 const lead = data.rankings.map((r) => byId[r.place]).find((p) => p.fixed && p.id === 'gwangan-bridge') || data.rankings.map((r) => byId[r.place]).find((p) => p.fixed);
-await put('/', page({ path: '/', place: lead.id, og: 'home', title: '역광 주의 | 명소마다 얼굴이 밝게 나오는 시각', desc: 'AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지, 해의 방향으로 알려 드려요.', h1: '몇 시에 찍어야<br>얼굴이 밝을까요?' }));
+// 첫 화면은 3D 화면이다. 같은 파일을 /3d/에도 두어 먼저 보낸 링크가 계속 열린다.
+{
+  const title = '역광 주의 | 명소마다 얼굴이 밝게 나오는 시각', desc = 'AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지, 해와 그늘을 3D로 보여 드려요.', url = `${ORIGIN}${BASE}/`;
+  const html = (await readFile(new URL('public/3d/index.html', root), 'utf8')).replace('<!--답변-->', answersFact(q));
+  const meta = `<title>${title}</title><meta name="description" content="${desc}">${data.sample ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="역광 주의"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}og/home.png"><meta name="twitter:card" content="summary_large_image">`;
+  const head = /<title>.*?<\/title><meta name="robots" content="noindex">/;
+  if (!head.test(html)) throw new Error('public/3d/index.html의 제목 줄을 찾지 못했습니다.');
+  await put('/', html.replace('<head>', '<head><base href="3d/">').replace(head, () => meta));
+  await writeFile(new URL('3d/index.html', dist), html.replace(head, (m) => `${m}<link rel="canonical" href="${url}">`));
+}
 for (const p of places) await put(`/places/${p.id}/`, page({ path: `/places/${p.id}/`, place: p.id, og: p.id,
   title: `${p.name} 사진, 몇 시에 찍어야 얼굴이 밝을까 | 역광 주의`,
   desc: p.fixed ? `${p.area} ${p.name}, ${p.stand}에서 ${josa(p.back, '을', '를')} 배경으로 찍을 때 역광을 피하는 시각을 달마다 알려 드려요.` : `${p.area} ${p.name}에서 찍고 싶은 방향을 고르면 얼굴이 밝은 시각을 알려 드려요.`,
