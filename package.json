@@ -1,0 +1,14 @@
+{
+  "name": "yeokgwang",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지 알려 주는 웹",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "data": "node --env-file-if-exists=.env.local scripts/fetch-genrank.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test"
+  }
+}

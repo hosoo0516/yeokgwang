@@ -1,0 +1,37 @@
+name: 데이터 갱신과 배포
+on:
+  push: { branches: [main] }
+  schedule:
+    - cron: '0 0 * * 1,2' # 월·화 09:00 KST. 새 주 측정이 나왔을 때만 저장한다.
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: GenRank 데이터 읽기
+        if: github.event_name != 'push'
+        env: { GENRANK_API_KEY: '${{ secrets.GENRANK_API_KEY }}' }
+        run: |
+          [ -n "$GENRANK_API_KEY" ] || { echo "키가 없어 저장된 데이터로 배포합니다."; exit 0; }
+          npm run data
+          git add data/genrank.json
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "GenRank 주간 데이터 갱신"
+          git push
+      - id: conf
+        uses: actions/configure-pages@v5
+      - run: npm run build
+        env: { SITE_ORIGIN: '${{ steps.conf.outputs.origin }}', BASE_PATH: '${{ steps.conf.outputs.base_path }}' }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4

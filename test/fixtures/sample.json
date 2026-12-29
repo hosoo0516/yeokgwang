@@ -1,0 +1,166 @@
+{
+ "sample": true,
+ "fetchedAt": null,
+ "week": null,
+ "total": null,
+ "rankings": [
+  {
+   "place": "gyeongbokgung",
+   "slug": "경복궁",
+   "name": "경복궁",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "n-seoul-tower",
+   "slug": "N서울타워",
+   "name": "N서울타워",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "bukchon",
+   "slug": "북촌 한옥마을",
+   "name": "북촌 한옥마을",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "naksan",
+   "slug": "낙산공원",
+   "name": "낙산공원",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "gwangan-bridge",
+   "slug": "광안대교",
+   "name": "광안대교",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "seongsan",
+   "slug": "성산일출봉",
+   "name": "성산일출봉",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "bulguksa",
+   "slug": "불국사",
+   "name": "불국사",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "jeonju-hanok",
+   "slug": "전주 한옥마을",
+   "name": "전주 한옥마을",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "cheomseongdae",
+   "slug": "첨성대",
+   "name": "첨성대",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "donggung",
+   "slug": "동궁과 월지",
+   "name": "동궁과 월지",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "seoul-forest",
+   "slug": "서울숲",
+   "name": "서울숲",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "gamcheon",
+   "slug": "감천문화마을",
+   "name": "감천문화마을",
+   "rank": null,
+   "prev": null
+  },
+  {
+   "place": "banpo",
+   "slug": "반포한강공원",
+   "name": "반포한강공원",
+   "rank": null,
+   "prev": null
+  }
+ ],
+ "questions": [
+  {
+   "slug": "sample-date",
+   "text": "견본 질문: 데이트하기 좋은 명소",
+   "week": null,
+   "answers": null,
+   "withTime": null,
+   "ais": null,
+   "picks": [
+    {
+     "place": "seoul-forest",
+     "slug": "seoul-forest",
+     "ais": null
+    },
+    {
+     "place": "n-seoul-tower",
+     "slug": "n-seoul-tower",
+     "ais": null
+    },
+    {
+     "place": "naksan",
+     "slug": "naksan",
+     "ais": null
+    },
+    {
+     "place": "gyeongbokgung",
+     "slug": "gyeongbokgung",
+     "ais": null
+    }
+   ]
+  },
+  {
+   "slug": "sample-domestic",
+   "text": "견본 질문: 국내 관광 명소",
+   "week": null,
+   "answers": null,
+   "withTime": null,
+   "ais": null,
+   "picks": [
+    {
+     "place": "bulguksa",
+     "slug": "bulguksa",
+     "ais": null
+    },
+    {
+     "place": "seongsan",
+     "slug": "seongsan",
+     "ais": null
+    },
+    {
+     "place": "jeonju-hanok",
+     "slug": "jeonju-hanok",
+     "ais": null
+    },
+    {
+     "place": "gwangan-bridge",
+     "slug": "gwangan-bridge",
+     "ais": null
+    },
+    {
+     "place": "gyeongbokgung",
+     "slug": "gyeongbokgung",
+     "ais": null
+    }
+   ]
+  }
+ ]
+}

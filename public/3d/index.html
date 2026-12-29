@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>명소마다 얼굴이 밝은 시각 | 역광 주의</title><meta name="robots" content="noindex"><meta name="theme-color" content="#a9cfe6">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800;900&display=swap">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="3d.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><main class="three">
+<div class="stage" id="stage"><canvas id="view" aria-label="광안리 해변에서 광안대교를 배경으로 사진을 찍는 두 사람. 끌어서 돌려 볼 수 있어요." role="img"></canvas>
+<div class="views" role="group" aria-label="보는 자리"><button id="near" aria-pressed="true">가까이</button><button id="far" aria-pressed="false">동네 보기</button></div>
+<a id="plate" class="plate" hidden></a>
+<button id="mini" class="mini" aria-expanded="false" aria-controls="atlas"><svg viewBox="0 0 330 570" aria-hidden="true"></svg><span>순위 지도</span></button>
+<p id="load" role="status">3D 자리를 세우는 중이에요</p>
+<section id="atlas" class="atlas" aria-label="AI 추천 순위 지도" hidden>
+<div class="atlas-top"><h2 id="atlas-say"></h2><button id="shut" aria-label="지도 닫기">닫기</button></div>
+<label class="atlas-time"><span id="atlas-clock"></span><input id="atlas-range" type="range" min="420" max="1170" step="10" aria-label="지도에서 볼 시각"></label>
+<p class="atlas-key" id="atlas-key"></p>
+<div class="atlas-map"><svg id="chart" viewBox="0 0 600 590" preserveAspectRatio="xMidYMin" role="group" aria-label="명소 지도"></svg></div>
+<div class="atlas-list"><ol id="ranks"></ol><p id="atlas-src"></p></div></section></div>
+<div class="panel"><h1 id="title">몇 시에 찍을까요?</h1>
+<div class="result"><figure><canvas id="photo" role="img" aria-label="이 시각에 찍힌 사진"></canvas></figure><div><p class="now"><span id="clock"></span><strong id="verdict"></strong></p><p id="where"></p></div></div>
+<div class="slide"><input id="time" type="range" step="5" aria-label="찍을 시각"><div class="ends"><span id="rise"></span><span id="set"></span></div></div>
+<p id="fix"></p><p class="src" id="spot"></p>
+<div class="pick"><label>언제<input id="date" type="date"></label></div>
+<div class="act"><button id="play">하루 돌려 보기</button><button id="best" class="line">얼굴이 가장 밝은 때 보기</button></div>
+<p class="src" id="rank"></p>
+<div class="hop"><button id="prev"></button><button id="next"></button></div>
+<p class="src">지도 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. 땅 높이 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. 층수가 적히지 않은 건물은 높이를 어림했고, 나무 그늘은 계산하지 않아요.</p>
+</div></main><script type="module" src="main.js"></script></body></html>

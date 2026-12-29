@@ -1,0 +1,441 @@
+{
+ "sample": false,
+ "fetchedAt": "2026-12-29T15:10:41.459Z",
+ "week": "2026-12-27",
+ "total": 665,
+ "rankings": [
+  {
+   "place": "n-seoul-tower",
+   "slug": "n서울타워",
+   "name": "N서울타워",
+   "rank": 1,
+   "prev": 1
+  },
+  {
+   "place": "seoul-forest",
+   "slug": "서울숲",
+   "name": "서울숲",
+   "rank": 2,
+   "prev": 3
+  },
+  {
+   "place": "gyeongbokgung",
+   "slug": "경복궁",
+   "name": "경복궁",
+   "rank": 8,
+   "prev": 7
+  },
+  {
+   "place": "naksan",
+   "slug": "낙산공원",
+   "name": "낙산공원",
+   "rank": 10,
+   "prev": 8
+  },
+  {
+   "place": "jeonju-hanok",
+   "slug": "전주-한옥마을",
+   "name": "전주 한옥마을",
+   "rank": 13,
+   "prev": 13
+  },
+  {
+   "place": "bukchon",
+   "slug": "북촌-한옥마을",
+   "name": "북촌 한옥마을",
+   "rank": 16,
+   "prev": 21
+  },
+  {
+   "place": "donggung",
+   "slug": "동궁과-월지",
+   "name": "동궁과 월지",
+   "rank": 18,
+   "prev": 16
+  },
+  {
+   "place": "seongsan",
+   "slug": "성산일출봉",
+   "name": "성산일출봉",
+   "rank": 20,
+   "prev": 26
+  },
+  {
+   "place": "bulguksa",
+   "slug": "불국사",
+   "name": "불국사",
+   "rank": 24,
+   "prev": 29
+  },
+  {
+   "place": "gwangan-bridge",
+   "slug": "광안대교",
+   "name": "광안대교",
+   "rank": 32,
+   "prev": 33
+  },
+  {
+   "place": "cheomseongdae",
+   "slug": "첨성대",
+   "name": "첨성대",
+   "rank": 34,
+   "prev": 32
+  },
+  {
+   "place": "banpo",
+   "slug": "반포한강공원",
+   "name": "반포한강공원",
+   "rank": 35,
+   "prev": 38
+  },
+  {
+   "place": "gamcheon",
+   "slug": "감천문화마을",
+   "name": "감천문화마을",
+   "rank": 36,
+   "prev": 37
+  }
+ ],
+ "questions": [
+  {
+   "slug": "travel-attractions-best-general",
+   "text": "국내 관광 명소 추천해 줘",
+   "week": "2026-12-27",
+   "answers": 6,
+   "withTime": 1,
+   "withLight": 0,
+   "picks": [
+    {
+     "place": "seongsan",
+     "slug": "성산일출봉",
+     "name": "성산일출봉",
+     "mentions": 14,
+     "trials": 24
+    },
+    {
+     "place": "jeonju-hanok",
+     "slug": "전주-한옥마을",
+     "name": "전주 한옥마을",
+     "mentions": 13,
+     "trials": 24
+    },
+    {
+     "place": "bulguksa",
+     "slug": "불국사",
+     "name": "불국사",
+     "mentions": 12,
+     "trials": 24
+    },
+    {
+     "place": "gamcheon",
+     "slug": "감천문화마을",
+     "name": "감천문화마을",
+     "mentions": 10,
+     "trials": 24
+    },
+    {
+     "place": "bukchon",
+     "slug": "북촌-한옥마을",
+     "name": "북촌 한옥마을",
+     "mentions": 9,
+     "trials": 24
+    },
+    {
+     "place": "gyeongbokgung",
+     "slug": "경복궁",
+     "name": "경복궁",
+     "mentions": 9,
+     "trials": 24
+    },
+    {
+     "place": "gwangan-bridge",
+     "slug": "광안리",
+     "name": "광안리",
+     "mentions": 8,
+     "trials": 24
+    },
+    {
+     "place": "n-seoul-tower",
+     "slug": "n서울타워",
+     "name": "N서울타워",
+     "mentions": 7,
+     "trials": 24
+    },
+    {
+     "place": "donggung",
+     "slug": "동궁과-월지",
+     "name": "동궁과 월지",
+     "mentions": 7,
+     "trials": 24
+    },
+    {
+     "place": "cheomseongdae",
+     "slug": "첨성대",
+     "name": "첨성대",
+     "mentions": 7,
+     "trials": 24
+    },
+    {
+     "place": "seoul-forest",
+     "slug": "서울숲",
+     "name": "서울숲",
+     "mentions": 1,
+     "trials": 24
+    }
+   ]
+  },
+  {
+   "slug": "attractions-families-ko",
+   "text": "가족이 가기 좋은 명소는?",
+   "week": "2026-12-27",
+   "answers": 6,
+   "withTime": 0,
+   "withLight": 0,
+   "picks": [
+    {
+     "place": "seoul-forest",
+     "slug": "서울숲",
+     "name": "서울숲",
+     "mentions": 6,
+     "trials": 24
+    },
+    {
+     "place": "jeonju-hanok",
+     "slug": "전주-한옥마을",
+     "name": "전주 한옥마을",
+     "mentions": 5,
+     "trials": 24
+    },
+    {
+     "place": "donggung",
+     "slug": "동궁과-월지",
+     "name": "동궁과 월지",
+     "mentions": 4,
+     "trials": 24
+    },
+    {
+     "place": "seongsan",
+     "slug": "성산일출봉",
+     "name": "성산일출봉",
+     "mentions": 3,
+     "trials": 24
+    },
+    {
+     "place": "bukchon",
+     "slug": "북촌-한옥마을",
+     "name": "북촌 한옥마을",
+     "mentions": 2,
+     "trials": 24
+    },
+    {
+     "place": "cheomseongdae",
+     "slug": "첨성대",
+     "name": "첨성대",
+     "mentions": 2,
+     "trials": 24
+    },
+    {
+     "place": "bulguksa",
+     "slug": "불국사",
+     "name": "불국사",
+     "mentions": 1,
+     "trials": 24
+    }
+   ]
+  },
+  {
+   "slug": "travel-attractions-best-general-4",
+   "text": "데이트하기 좋은 명소 추천해 줘",
+   "week": "2026-12-27",
+   "answers": 6,
+   "withTime": 2,
+   "withLight": 0,
+   "picks": [
+    {
+     "place": "seoul-forest",
+     "slug": "서울숲",
+     "name": "서울숲",
+     "mentions": 14,
+     "trials": 24
+    },
+    {
+     "place": "n-seoul-tower",
+     "slug": "n서울타워",
+     "name": "N서울타워",
+     "mentions": 13,
+     "trials": 24
+    },
+    {
+     "place": "gyeongbokgung",
+     "slug": "경복궁",
+     "name": "경복궁",
+     "mentions": 7,
+     "trials": 24
+    },
+    {
+     "place": "bukchon",
+     "slug": "북촌-한옥마을",
+     "name": "북촌 한옥마을",
+     "mentions": 4,
+     "trials": 24
+    },
+    {
+     "place": "naksan",
+     "slug": "낙산공원",
+     "name": "낙산공원",
+     "mentions": 3,
+     "trials": 24
+    },
+    {
+     "place": "banpo",
+     "slug": "반포한강공원",
+     "name": "반포한강공원",
+     "mentions": 2,
+     "trials": 24
+    },
+    {
+     "place": "jeonju-hanok",
+     "slug": "전주-한옥마을",
+     "name": "전주 한옥마을",
+     "mentions": 2,
+     "trials": 24
+    }
+   ]
+  },
+  {
+   "slug": "travel-attractions-best-general-3",
+   "text": "야경 예쁜 명소 어디야?",
+   "week": "2026-12-27",
+   "answers": 6,
+   "withTime": 1,
+   "withLight": 0,
+   "picks": [
+    {
+     "place": "n-seoul-tower",
+     "slug": "n서울타워",
+     "name": "N서울타워",
+     "mentions": 17,
+     "trials": 24
+    },
+    {
+     "place": "naksan",
+     "slug": "낙산공원",
+     "name": "낙산공원",
+     "mentions": 15,
+     "trials": 24
+    },
+    {
+     "place": "gwangan-bridge",
+     "slug": "광안대교",
+     "name": "광안대교",
+     "mentions": 10,
+     "trials": 24
+    },
+    {
+     "place": "donggung",
+     "slug": "동궁과-월지",
+     "name": "동궁과 월지",
+     "mentions": 8,
+     "trials": 24
+    },
+    {
+     "place": "banpo",
+     "slug": "반포한강공원",
+     "name": "반포한강공원",
+     "mentions": 7,
+     "trials": 24
+    },
+    {
+     "place": "jeonju-hanok",
+     "slug": "전주-한옥마을",
+     "name": "전주 한옥마을",
+     "mentions": 1,
+     "trials": 24
+    },
+    {
+     "place": "bukchon",
+     "slug": "북촌-한옥마을",
+     "name": "북촌 한옥마을",
+     "mentions": 1,
+     "trials": 24
+    },
+    {
+     "place": "gyeongbokgung",
+     "slug": "경복궁",
+     "name": "경복궁",
+     "mentions": 1,
+     "trials": 24
+    }
+   ]
+  },
+  {
+   "slug": "travel-attractions-best-general-2",
+   "text": "비 오는 날 가기 좋은 실내 명소 추천해 줘",
+   "week": "2026-12-27",
+   "answers": 6,
+   "withTime": 0,
+   "withLight": 0,
+   "picks": [
+    {
+     "place": "jeonju-hanok",
+     "slug": "전주-한옥마을",
+     "name": "전주 한옥마을",
+     "mentions": 1,
+     "trials": 24
+    }
+   ]
+  },
+  {
+   "slug": "landmarks-must-see-travelers-ko",
+   "text": "여행자가 꼭 봐야 할 랜드마크는?",
+   "week": "2026-12-27",
+   "answers": 6,
+   "withTime": 3,
+   "withLight": 0,
+   "picks": [
+    {
+     "place": "n-seoul-tower",
+     "slug": "n서울타워",
+     "name": "N서울타워",
+     "mentions": 5,
+     "trials": 24
+    },
+    {
+     "place": "bulguksa",
+     "slug": "불국사",
+     "name": "불국사",
+     "mentions": 4,
+     "trials": 24
+    },
+    {
+     "place": "gyeongbokgung",
+     "slug": "경복궁",
+     "name": "경복궁",
+     "mentions": 4,
+     "trials": 24
+    },
+    {
+     "place": "gamcheon",
+     "slug": "감천문화마을",
+     "name": "감천문화마을",
+     "mentions": 3,
+     "trials": 24
+    },
+    {
+     "place": "bukchon",
+     "slug": "북촌-한옥마을",
+     "name": "북촌 한옥마을",
+     "mentions": 2,
+     "trials": 24
+    },
+    {
+     "place": "cheomseongdae",
+     "slug": "첨성대",
+     "name": "첨성대",
+     "mentions": 1,
+     "trials": 24
+    }
+   ]
+  }
+ ]
+}
