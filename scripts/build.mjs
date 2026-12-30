@@ -5,6 +5,7 @@ import { dayLight, summarize, clock } from '../src/light.js';
 import { scene, strip, sceneLabel, VERDICT } from '../src/scene.js';
 import { byId, esc, lightOrder, backlitText, bestText, windowText, dateKo, weekKo, josa, hm } from '../src/views.js';
 import { link, usable } from '../src/genrank.js';
+import { plain, whySkipped } from '../src/skip.js';
 import { SPOTS } from '../src/spots.js';
 import { skyline } from '../src/shade.js';
 import { bearing } from '../src/sun.js';
@@ -113,7 +114,8 @@ for (const [id, s] of Object.entries(SPOTS)) {
     pick: pick ? { q: pick.x.text, name: pick.k.name, n: pick.k.mentions, of: pick.k.trials, url: link.question(pick.x.slug) } : null, sky: [...skyline(map)].map((v) => Math.round(v * 10) / 10) });
 }
 spots.sort((a, c) => (a.rank ?? 999) - (c.rank ?? 999));
-await writeFile(new URL('3d/spots.json', dist), JSON.stringify({ week: data.sample ? '' : weekKo(data.week), total: data.total, url: link.category, spots }));
+await writeFile(new URL('3d/spots.json', dist), JSON.stringify({ week: data.sample ? '' : weekKo(data.week), total: data.total, url: link.category, asked: data.questions.map((x) => x.text), spots,
+  others: (data.others || []).map((o) => ({ rank: o.rank, name: plain(o.name), why: whySkipped(o.name) })) }));
 await writeFile(new URL('.nojekyll', dist), '');
 await access(new URL('og/home.png', dist)).catch(() => console.warn('공유 그림이 없습니다: node scripts/og.mjs'));
 console.log(`${data.sample ? '견본' : data.week} 페이지 ${all.length}개를 만들었습니다.`);

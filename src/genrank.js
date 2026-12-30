@@ -22,6 +22,9 @@ export function shrink({ pages, bulk, now }) {
     if (!p || rankings.some((x) => x.place === p.id)) continue; // 순위가 높은 이름 하나만
     rankings.push({ place: p.id, slug: r.slug, name: r.name, rank: r.rank, prev: r.previous_rank ?? null });
   }
+  // 우리 명소 사이에 낀 다른 순위도 이름만 남긴다. 화면에서 번호가 건너뛰지 않게 보여 주기 위해서다
+  const last = rankings.at(-1)?.rank ?? 0, shown = new Set(rankings.map((x) => x.rank));
+  const others = pages.flatMap((p) => p.rankings).filter((r) => r.rank < last && !shown.has(r.rank)).map((r) => ({ rank: r.rank, slug: r.slug, name: r.name }));
   const questions = bulk.results
     .filter((q) => q.question.status === 'active')
     .map((q) => {
@@ -48,5 +51,5 @@ export function shrink({ pages, bulk, now }) {
         picks: [...picks.values()].sort((a, b) => b.mentions - a.mentions),
       };
     });
-  return { sample: false, fetchedAt: now, week: first.week_start, total: first.total, rankings, questions };
+  return { sample: false, fetchedAt: now, week: first.week_start, total: first.total, rankings, others, questions };
 }

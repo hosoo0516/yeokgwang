@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { shrink, usable, TIME_WORDS, LIGHT_WORDS, link } from '../src/genrank.js';
 import { places, findPlace } from '../src/places.js';
+import { whySkipped } from '../src/skip.js';
 // API 문서의 응답 모양대로 만든 가짜 응답
 const resp = (m, text, names, status = 'ok') => ({ model_id: m, status, response_text: text, entities: names.map((n) => ({ name: n, slug: n })) });
 const input = {
@@ -19,6 +21,7 @@ const input = {
 test('응답을 줄인다', () => {
   const d = shrink(input);
   assert.deepEqual(d.rankings.map((r) => [r.place, r.rank]), [['n-seoul-tower', 1]]);
+  assert.deepEqual(d.others, [], '우리 명소보다 아래 순위는 남기지 않는다');
   const q = d.questions[0];
   assert.equal(q.answers, 2); assert.equal(q.withTime, 1);
   assert.deepEqual(q.picks.map((p) => [p.place, p.name, p.mentions, p.trials]), [['gyeongbokgung', '경복궁', 6, 8], ['gwangan-bridge', '광안리 해수욕장', 3, 8]]);
@@ -42,4 +45,13 @@ test('명소 이름과 주소', () => {
 test('지도 좌표로 계산한 촬영 방향', () => {
   const cam = Object.fromEntries(places.map((p) => [p.id, p.cam]));
   assert.ok(cam.gyeongbokgung < 10); assert.ok(cam['gwangan-bridge'] > 100 && cam['gwangan-bridge'] < 130);
+});
+test('우리 명소 사이에 낀 순위는 이름을 남긴다', () => {
+  const [page] = input.pages, d = shrink({ ...input, pages: [{ ...page, rankings: [...page.rankings, { name: '경복궁', slug: '경복궁', rank: 4 }, { name: '끝', slug: 'z', rank: 5 }] }] });
+  assert.deepEqual(d.others.map((o) => [o.rank, o.name]), [[2, '모르는 곳'], [3, '남산서울타워']]);
+});
+test('저장한 순위는 번호가 끊기지 않고 빠진 이유가 있다', async () => {
+  const d = JSON.parse(await readFile(new URL('../data/genrank.json', import.meta.url), 'utf8')), all = [...d.rankings, ...d.others].map((r) => r.rank).sort((a, b) => a - b);
+  assert.deepEqual(all, all.map((_, i) => i + 1));
+  assert.equal(whySkipped('에펠탑'), '해외'); assert.equal(whySkipped('별마당 도서관 (Starfield Library)'), '실내'); assert.equal(whySkipped('처음 보는 곳'), '아직 3D 없음');
 });

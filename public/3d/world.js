@@ -109,12 +109,15 @@ export function buildSpot(id, map) {
 
 // 광안대교: 현수교 구간 900m, 주탑 간격 500m
 export function buildBridge(map) {
-  const world = new T.Group(), [E1, E2] = map.bridge.ends;
+  const world = bridgeOf(map);
   const sea = new T.Mesh(new T.CircleGeometry(9000, 48), waterMat()); sea.rotation.x = -Math.PI / 2; sea.position.y = -2.5; world.add(sea);
   for (const l of map.land) flat(world, l, -0.9, earthy(std('#c9c9bd')));
   for (const b of map.beach) flat(world, b, 0, earthy(std('#f0dfbb')));
   roads(world, map.roads, () => -0.5); buildings(world, map.buildings.map(([h, ...f]) => [0, h, 0, ...f]));
-  const steel = std('#eee9df'), cableM = std('#dcd9d0');
+  return world;
+}
+export function bridgeOf(map) {
+  const world = new T.Group(), [E1, E2] = map.bridge.ends, steel = std('#eee9df'), cableM = std('#dcd9d0');
   const a = new T.Vector3(E1[0], 0, E1[1]), b = new T.Vector3(E2[0], 0, E2[1]), L = a.distanceTo(b), u = b.clone().sub(a).normalize(), n = new T.Vector3(-u.z, 0, u.x);
   const at = (d, y, s = 0) => a.clone().addScaledVector(u, d).addScaledVector(n, s).setY(y);
   const beam = (p, q, w, h, m = steel) => { const o = new T.Mesh(new T.BoxGeometry(w, h, p.distanceTo(q)), m); o.position.copy(p).add(q).multiplyScalar(0.5); o.lookAt(q); world.add(o); };
