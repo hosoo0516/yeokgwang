@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="3d.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
 <body data-place="" data-ask=""><main>
+<p class="intro"><b>역광 주의</b> AI 추천 명소에서 얼굴이 밝게 찍히는 시각</p>
 <div class="sheet"><section class="stage" id="stage"><canvas id="view" role="img"></canvas><div class="veil"></div>
 <header class="name"><p class="rank-line"><a id="plate" hidden></a></p>
 <div class="title"><h1 id="title">역광 주의</h1><span class="hop"><button id="prev"></button><button id="next"></button></span></div>
@@ -17,7 +18,7 @@
 <div id="load" role="status"><p>AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지 보여 드려요. 빛을 불러오는 중이에요</p><button id="again" hidden>다시 불러오기</button></div>
 <span class="views" role="group" aria-label="보는 자리"><button id="near" aria-pressed="true">가까이</button><button id="far" aria-pressed="false">동네</button></span></section>
 <nav id="week" aria-label="이번 주말 AI 추천 순위대로 본 밝은 시각"><!--이번 주말--></nav>
-<div class="dock">
+<div class="dock"><p id="pick"><!--순위 결론--></p>
 <div class="say"><p id="src"></p><p id="clock"></p><p><span id="verdict"></span> <span id="where"></span></p>
 <div class="act"><button id="save">캘린더에 담기</button><button id="send">친구에게 보내기</button></div></div>
 <div class="day"><input id="time" type="range" step="5" aria-label="찍을 시각"><div class="ends"><span id="rise"></span><span id="fix"> <button id="later" hidden></button></span><span id="set"></span></div></div>

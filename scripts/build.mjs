@@ -2,7 +2,7 @@
 import { mkdir, readFile, writeFile, rm, cp, access } from 'node:fs/promises';
 import { places } from '../src/places.js';
 import { clock } from '../src/light.js';
-import { SAY, esc, weekKo, josa, spotLine, whenText, fixText, yearOf, yearTable, darkText, orderHead, orderList, plateText, rankNote, rankRows, rankSource, sourceLine, weekStrip, soonList } from '../src/views.js';
+import { SAY, esc, weekKo, josa, spotLine, whenText, fixText, yearOf, yearTable, darkText, orderHead, orderList, plateText, rankNote, pickLine, rankRows, rankSource, sourceLine, weekStrip, soonList } from '../src/views.js';
 import { sumOf, topBright } from '../src/day.js';
 import { link, usable } from '../src/genrank.js';
 import { plain, whySkipped } from '../src/skip.js';
@@ -55,6 +55,7 @@ async function put({ path, title, desc, og, id, ask, named }) {
   html = swap(html, 'data-place="" data-ask=""', `data-place="${id}" data-ask="${ask?.slug || ''}" data-built="${today}"${path === '/' ? ' data-home="1"' : ''}`);
   // 출처와 순위도 HTML에 바로 적는다. 숫자마다 그 값이 나온 GenRank.com 페이지로 링크를 단다
   html = swap(html, '<a id="plate" hidden></a>', `<a id="plate" href="${s.url}">${plateText(s)}</a>`);
+  html = swap(html, '<!--순위 결론-->', pickLine(spots, s, today, root));
   html = swap(html, '<!--이번 주말-->', weekStrip(spots, today, root, src));
   html = swap(html, '<!--순위 목록-->', rankRows(spots, others));
   html = swap(html, '<!--순위 출처-->', rankSource(src, data.questions.map((x) => ({ text: x.text, url: link.question(x.slug) })), today));

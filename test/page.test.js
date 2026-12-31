@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nextTurn, topBright, weekendOf, addDays, sumOf } from '../src/day.js';
-import { orderList, plateText, rankNote, weekNote, planCell, soonList, ics } from '../src/views.js';
+import { orderList, plateText, rankNote, weekNote, pickLine, planCell, soonList, ics } from '../src/views.js';
 const root = new URL('../', import.meta.url), spot = (o) => ({ id: 'x', name: '첨성대', where: '남쪽', back: '첨성대', stand: [37.5665, 126.978], cam: 0, sky: Array(360).fill(0), rank: 3, prev: 5, url: 'https://www.genrank.com/ko-kr/e/x', ...o });
 const src = { url: 'https://www.genrank.com/ko-kr/c/places-travel-attractions', week: '2026-12-27', total: 665 };
 
@@ -20,6 +20,7 @@ function checkPages(dir) {
     const h = readFileSync(join(dir, 'dist', p), 'utf8'), id = h.match(/data-place="([\w-]+)"/)[1];
     assert.match(h, ranked.has(id) ? /AI 추천 관광 명소 <b>\d+위<\/b><small>출처: GenRank\.com<\/small>/ : /순위에는 없어요<small>출처: GenRank\.com<\/small>/, p);
     assert.match(h, /출처: <a href="https:\/\/www\.genrank\.com\/[^"]+">GenRank\.com/, p);
+    assert.match(h, /class="intro"><b>역광 주의<\/b> AI 추천 명소에서/, p); assert.match(h, /id="pick">.*(먼저예요|번째예요|가장 높아요|밝게 찍혀요|시간이 없어요)/, p);
     assert.match(h, /<b>이번 주말<\/b>/, p); assert.match(h, /다음에 오면 달라져요/, p);
     assert.doesNotMatch(h, /<!--[가-힣 ]+-->|undefined|NaN/, p);
     const no = [...h.matchAll(/<a class="no" href="([^"]+)"[^>]*>(\d+)</g)]; // 순위 목록은 번호마다 링크가 있고 끊기지 않는다
@@ -43,6 +44,17 @@ test('주말, 밝은 시간이 바뀌는 날, 첫 화면 명소', () => {
   const dark = spot({ id: 'dark', cam: 180, rank: 1 }); assert.equal(sumOf(dark, '2027-01-09').windows.length, 0);
   assert.equal(topBright([dark, spot({ id: 'b', rank: 7 }), spot({ id: 'a', rank: 4 })], '2027-01-09').id, 'a');
   assert.equal(topBright([dark], '2027-01-09').id, 'dark', '밝은 곳이 없어도 한 곳은 연다');
+});
+test('첫 화면의 결론은 순위와 이날의 빛으로 정해진다', () => {
+  const D = '2027-01-09', dark = spot({ id: 'd', name: '어두운산', cam: 180, rank: 1 }), a = spot({ id: 'a', name: '밝은숲', rank: 4 }), b = spot({ id: 'b', name: '밝은다리', rank: 7 }), all = [dark, a, b];
+  const say = (s, list = all) => pickLine(list, s, D, '/').replace(/<[^>]*>/g, '');
+  assert.equal(say(a), 'AI 추천 1위 어두운산은 이날 밝은 시간이 없어요. 밝은 곳 중에는 4위 밝은숲이 먼저예요.');
+  assert.equal(say(b), 'AI 추천 7위, 이날 밝은 2곳 중에는 2번째예요. 첫 번째는 4위 밝은숲이에요.');
+  assert.equal(say(dark), 'AI 추천 1위지만 이날은 밝은 시간이 없어요. 밝은 곳 중에는 4위 밝은숲이 먼저예요.');
+  assert.match(say(a, [a, b]), /순위가 가장 높아요/); assert.match(say(spot({ rank: 1 }), [spot({ rank: 1 })]), /얼굴도 밝게/);
+  assert.match(say(a, [dark, spot({ id: 'e', cam: 180, rank: 2 }), a]), /순위가 더 높은 2곳은 이날/); assert.match(say(spot({ id: 'n', rank: null })), /순위에는 없는 곳이에요\. 밝은 곳 중에는 4위/);
+  assert.equal(say(dark, [dark]), '이날은 살펴본 명소 모두 얼굴이 밝은 시간이 없어요.');
+  assert.match(pickLine(all, dark, D, '/x/'), /data-id="a" data-day="2027-01-09" href="\/x\/places\/a\/\?d=2027-01-09"/);
 });
 test('빈 결과와 오래된 자료를 글로 알린다', () => {
   assert.match(orderList([], '2027-01-09', '/'), /아직 없어요/);

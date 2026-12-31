@@ -29,8 +29,10 @@ export function nextTurn(s, ymd, days = 21) {
   for (let i = 1; i <= days; i++) { const d = addDays(ymd, i); if (bright(s, d) !== now) return { ymd: d, on: !now }; }
   return null;
 }
+// 이날 얼굴이 밝은 곳을 AI 추천 순위대로
+export const brightSpots = (spots, ymd) => spots.filter((s) => s.rank && bright(s, ymd)).sort((a, b) => a.rank - b.rank);
 // 이날 얼굴이 밝은 곳 가운데 AI 추천 순위가 가장 높은 곳. 첫 화면이 이 명소로 열린다
-export const topBright = (spots, ymd) => spots.filter((s) => s.rank && bright(s, ymd)).sort((a, b) => a.rank - b.rank)[0] || spots[0];
+export const topBright = (spots, ymd) => brightSpots(spots, ymd)[0] || spots[0];
 // 이번 주말의 첫날. 일요일이면 그날이다
 export const weekendOf = (ymd) => { const w = new Date(Date.parse(ymd)).getUTCDay(); return w === 0 ? ymd : addDays(ymd, 6 - w); };
 // 한 해 가운데 얼굴이 밝은 시간이 하루도 없는 기간 [[첫날, 끝날], ...]

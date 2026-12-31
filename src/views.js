@@ -1,12 +1,12 @@
 // 빌드와 브라우저가 함께 쓰는 문구와 화면 조각
 import { clock, kst } from './light.js';
-import { sumOf, darkSpans, nextTurn, weekendOf } from './day.js';
+import { sumOf, darkSpans, nextTurn, weekendOf, brightSpots } from './day.js';
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const dateKo = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${m}월 ${d}일`; };
 export const weekKo = (w) => (w ? `${dateKo(w)} 주 측정` : '');
 export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? a : b); };
 export const SAY = { good: '얼굴이 밝아요', edge: '얼굴 반쪽이 어두워요', back: '역광이라 얼굴이 어두워요', top: '눈 밑에 그늘이 져요', shade: '그늘에 들어가요', low: '해가 낮아 빛이 약해요', night: '해가 없는 시간이에요' };
-export const spotLine = (s) => `${s.where}에서 ${s.back} 배경으로, 몇 시에 찍을까요?`;
+export const spotLine = (s) => `${s.where}에서 ${s.back} 배경으로`;
 
 const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const span = (w) => (w.from === w.to ? `${hm(w.from)} 무렵` : `${hm(w.from)}~${hm(w.to)}`);
@@ -48,6 +48,20 @@ export function rankNote(s, src, today) {
   const move = !s.prev || !s.rank ? '' : s.prev > s.rank ? `지난주 ${s.prev}위에서 올랐어요. ` : s.prev < s.rank ? `지난주 ${s.prev}위에서 내려왔어요. ` : '지난주와 같은 순위예요. ';
   const pick = s.pick ? `<a href="${s.pick.url}">“${esc(s.pick.q)}”에서 최근 4주 답변 ${s.pick.of}개 중 ${s.pick.n}개가 ${esc(s.pick.name)} 언급</a><br>` : '';
   return `${s.rank ? `<a href="${s.url}">AI 추천 ${s.rank}위 ${s.name}</a>. ` : ''}${move}${pick}${sourceLine(src, today)}`;
+}
+// 첫 화면의 결론: GenRank 순위와 이날의 빛을 함께 보면 어디가 먼저인지
+export function pickLine(spots, s, ymd, root) {
+  const ok = brightSpots(spots, ymd), top = ok[0], at = ok.findIndex((x) => x.id === s.id), above = spots.filter((x) => x.rank && x.rank < s.rank);
+  const rank = (x) => `<a href="${x.url}">AI 추천 ${x.rank}위</a>`, go = (x) => `<a data-id="${x.id}" data-day="${ymd}" href="${root}places/${x.id}/?d=${ymd}">${x.name}</a>`;
+  if (!top) return '이날은 살펴본 명소 모두 얼굴이 밝은 시간이 없어요.';
+  const first = (name) => `<b>밝은 곳 중에는 ${top.rank}위 ${name}${josa(top.name, '이', '가').slice(top.name.length)} 먼저예요.</b>`;
+  if (at === 0) {
+    if (s.rank === 1) return `${rank(s)} ${s.name}, <b>이날은 얼굴도 밝게 찍혀요.</b>`;
+    if (!above.length) return `${rank(s)}. <b>이날 얼굴이 밝은 곳 중 순위가 가장 높아요.</b>`;
+    return `${above.length === 1 ? `${rank(above[0])} ${josa(above[0].name, '은', '는')}` : `순위가 더 높은 ${above.length}곳은`} 이날 밝은 시간이 없어요. ${first(s.name)}`;
+  }
+  if (at > 0) return `<b>${rank(s)}, 이날 밝은 ${ok.length}곳 중에는 ${at + 1}번째예요.</b> 첫 번째는 ${top.rank}위 ${go(top)}${josa(top.name, '이에요', '예요').slice(top.name.length)}.`;
+  return `${s.rank ? `${rank(s)}지만 이날은 밝은 시간이 없어요.` : '이번 주 AI 추천 순위에는 없는 곳이에요.'} ${first(go(top))}`;
 }
 // 순위 지도의 목록. 3D가 있는 곳은 누를 수 있는 큰 줄, 없는 곳은 이유를 적은 흐린 줄. 번호가 끊기지 않게 한 목록에 섞는다
 export const rankRows = (spots, others) => [...spots, ...others].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)).map((s) => {

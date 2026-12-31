@@ -1,6 +1,6 @@
 import { clock, summarize } from '../light.js';
 import { lightOf, dayOf, sumOf, nextBright, topBright } from '../day.js';
-import { SAY, dateKo, spotLine, whenText, fixText, yearOf, yearTable, orderHead, orderList, planText, ics, hasAlarm, plateText, rankNote, weekStrip, soonList, planCell } from '../views.js';
+import { SAY, dateKo, spotLine, whenText, fixText, yearOf, yearTable, orderHead, orderList, planText, ics, hasAlarm, plateText, rankNote, pickLine, weekStrip, soonList, planCell } from '../views.js';
 const $ = (id) => document.getElementById(id), R = Math.PI / 180;
 // 기다리는 동안과 실패했을 때의 안내. retry를 주면 다시 불러오는 단추가 함께 나온다
 let slow = [];
@@ -26,7 +26,7 @@ const find = (id) => list.spots.find((s) => s.id === id) || list.spots.find((s) 
 function tell(s) {
   target = s;
   const q = sumOf(s, st.ymd), t = st.own ? st.min : Number(qs.get('t')) || null, min = Math.max(q.sunrise, Math.min(q.sunset, t ?? q.best.min));
-  $('title').textContent = s.name; $('spot').textContent = spotLine(s); $('plate').href = s.url; $('plate').innerHTML = plateText(s); $('rank').innerHTML = rankNote(s, list.src, today);
+  $('title').textContent = s.name; $('spot').textContent = spotLine(s); $('plate').href = s.url; $('plate').innerHTML = plateText(s); $('rank').innerHTML = rankNote(s, list.src, today); $('pick').innerHTML = pickLine(list.spots, s, st.ymd, ROOT.pathname);
   $('src').textContent = t === null ? whenText(q, st.ymd) : `${dateKo(st.ymd)}, 직접 고른 시각`; $('clock').textContent = clock(Math.round(min / 5) * 5); $('verdict').textContent = SAY[lightOf(s, st.ymd, min).kind]; $('where').textContent = '';
   $('rise').textContent = `해 뜸 ${clock(q.sunrise)}`; $('set').textContent = `해 짐 ${clock(q.sunset)}`; $('fix').firstChild.data = fixText(q); $('later').hidden = true;
 }
@@ -142,9 +142,10 @@ const strip = weekStrip(list.spots, today, ROOT.pathname, list.src);
 function week() { $('week').innerHTML = planCell(box.get(), list.spots, today, ROOT.pathname) + strip; }
 $('week').addEventListener('click', (e) => {
   if (e.target.id === 'unplan') { box.set(null); week(); return; }
-  const a = e.target.closest('[data-id]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault(); go(a.dataset.id, false, a.dataset.day);
+  jump(e);
 });
+function jump(e) { const a = e.target.closest('[data-id]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(a.dataset.id, false, a.dataset.day); }
+$('pick').addEventListener('click', jump);
 week();
 if (DATA.built !== today) $('soon').innerHTML = soonList(list.spots, today, ROOT.pathname, list.src); // 페이지를 만든 날이 지났으면 오늘 기준으로 다시 쓴다
 
@@ -166,7 +167,7 @@ const cloudText = () => { const c = cloud.at?.[Math.round(st.min / 60)]; return 
 // ── 첫 화면 아래: 이날의 밝은 시각 순서와 이 명소의 달마다 표
 const ask = list.questions.find((x) => x.slug === DATA.ask); let yearKey = '';
 function below() {
-  $('order-head').textContent = orderHead(st.ymd, ask); $('order').innerHTML = orderList(list.spots, st.ymd, ROOT.pathname, ask);
+  $('order-head').textContent = orderHead(st.ymd, ask); $('order').innerHTML = orderList(list.spots, st.ymd, ROOT.pathname, ask); if (!locked) $('pick').innerHTML = pickLine(list.spots, spot, st.ymd, ROOT.pathname);
   const y = yearOf(st.ymd); if (yearKey !== spot.id + y) { yearKey = spot.id + y; $('year').innerHTML = yearTable(spot, y); }
 }
 
