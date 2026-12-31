@@ -55,15 +55,6 @@ export function summarize(rows) {
   return { best, windows, status, sunrise: rows[0].min, sunset: rows.at(-1).min };
 }
 
-// 지금 해에서 얼굴이 밝아지려면 카메라를 몇 도 돌려야 하나 (작은 쪽)
-export function turnToLight(sun, cam) {
-  if (sun.alt < 3) return null;
-  for (let d = 0; d <= 180; d += 5)
-    for (const s of [d, -d])
-      if (faceLight(sun, wrap(cam + s)).front >= 0.35) return s;
-  return null;
-}
-
 export function clock(min) {
   const h = Math.floor(min / 60), m = min % 60;
   const part = h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '저녁';

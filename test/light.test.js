@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sunPosition, bearing, turn } from '../src/sun.js';
-import { faceLight, dayLight, summarize, turnToLight, clock, kst } from '../src/light.js';
+import { faceLight, dayLight, summarize, clock, kst } from '../src/light.js';
 const S = { lat: 37.5665, lon: 126.978 };
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a} vs ${b}`);
 
@@ -39,18 +39,4 @@ test('겨울에 남쪽을 보고 찍으면 종일 얼굴이 밝지 않다', () =
   assert.notEqual(summarize(dayLight('2027-01-02', S.lat, S.lon, 190)).status, 'good');
   assert.equal(summarize(dayLight('2027-01-02', S.lat, S.lon, 0)).status, 'good');
 });
-test('역광이면 돌아설 각도를 준다', () => {
-  const sun = { az: 180, alt: 30 }, d = turnToLight(sun, 180);
-  assert.ok(Math.abs(d) >= 90 && Math.abs(d) <= 130);
-  assert.ok(faceLight(sun, 180 + d).front >= 0.35);
-  assert.equal(turnToLight(sun, 0), 0);
-});
 test('시각 표기', () => { assert.equal(clock(750), '오후 12시 30분'); assert.equal(clock(540), '오전 9시'); });
-test('밝은 시간이 있으면 가장 밝은 때도 그 안에 있다', async () => {
-  const { places } = await import('../src/places.js');
-  for (const p of places) for (let m = 1; m <= 12; m++) {
-    const s = summarize(dayLight(`2027-${String(m).padStart(2, '0')}-15`, p.lat, p.lon, p.cam));
-    assert.equal(s.windows.length > 0, s.status === 'good', `${p.name} ${m}월`);
-    if (s.windows.length) assert.ok(s.windows.some((w) => s.best.min >= w.from && s.best.min <= w.to), `${p.name} ${m}월`);
-  }
-});

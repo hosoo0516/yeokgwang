@@ -1,6 +1,6 @@
-import { sunPosition } from '../sun.js';
-import { faceLight, dayLight, kst, clock, summarize } from '../light.js';
-import { shaded } from '../shade.js';
+import { clock, summarize } from '../light.js';
+import { lightOf, dayOf, sumOf, nextBright } from '../day.js';
+import { SAY, dateKo, spotLine, windowsText, yearOf, yearTable, orderHead, orderList, planText, ics } from '../views.js';
 const $ = (id) => document.getElementById(id), R = Math.PI / 180;
 const fail = (t) => { $('load').hidden = false; $('load').textContent = t; };
 let T, OrbitControls, people, world3, atlas, air, kit, sets, backs, list;
@@ -63,18 +63,13 @@ const sunAt = new T.Vector3(0, 1, 0);
 // ── 시각
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), qs = new URLSearchParams(location.search);
 if (qs.has('og')) document.documentElement.classList.add('og'); // 공유 그림을 찍을 때 조작 단추를 숨긴다
+const ROOT = new URL('../', document.baseURI), HERE = document.body.dataset.place || 'gwangan-bridge'; // 사이트 첫 주소와 이 페이지의 명소
+const inUrl = () => new URLSearchParams(location.search).get('p') || location.pathname.match(/\/places\/([\w-]+)/)?.[1] || HERE;
+const FIRST = { path: location.pathname, title: document.title }; // 첫 화면과 질문 페이지는 받은 제목을 그대로 둔다
 const okDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !Number.isNaN(Date.parse(d));
 const st = { ymd: okDate(qs.get('d')) ? qs.get('d') : today, min: null, play: null, own: false }; // own: 사용자가 시각을 직접 골랐는지
 let rows, sum;
-const SAY = { good: '얼굴이 밝아요', edge: '얼굴 반쪽이 어두워요', back: '역광이라 얼굴이 어두워요', top: '눈 밑에 그늘이 져요', shade: '그늘에 들어가요', low: '해가 낮아 빛이 약해요', night: '해가 없는 시간이에요' };
 const TRACK = { good: '#eba93c', edge: '#e9d6b2' };
-// 한 명소의 빛: 얼굴 방향, 하늘선(건물과 산), 너무 낮은 해를 함께 본다
-function lightOf(s, ymd, min) {
-  const p = sunPosition(kst(ymd, min), ...s.stand), l = faceLight(p, s.cam), dark = shaded(s.sky, p.az, p.alt);
-  const kind = l.kind === 'night' || l.kind === 'back' ? l.kind : dark ? 'shade' : l.kind === 'good' && p.alt < 3 ? 'low' : l.kind;
-  return { ...l, kind, dark, az: p.az };
-}
-const dayOf = (s, ymd) => dayLight(ymd, ...s.stand, s.cam).map((r) => { const { kind } = lightOf(s, ymd, r.min); return { ...r, kind, score: r.score - (kind === 'shade' ? 2 : 0) }; });
 const lightAt = (min) => lightOf(spot, st.ymd, min);
 
 function loadDay() {
@@ -85,6 +80,8 @@ function loadDay() {
   st.min = Math.max(a, Math.min(b, st.min ?? (Number(qs.get('t')) || sum.best.min))); t.value = st.min;
   t.style.setProperty('--day', `linear-gradient(90deg,${rows.map((r, i) => { const c = TRACK[r.kind] || '#d3cdc3'; return `${c} ${(i / rows.length) * 100}% ${((i + 1) / rows.length) * 100}%`; }).join(',')})`);
   $('rise').textContent = `해 뜸 ${clock(a)}`; $('set').textContent = `해 짐 ${clock(b)}`;
+  const next = sum.windows.length ? null : nextBright(spot, st.ymd); $('later').hidden = !next; if (next) { $('later').textContent = `${dateKo(next)}부터 있어요`; $('later').onclick = () => { stop(); st.own = false; setDay(next); }; }
+  below(); readCloud();
   const now = kit.season(Number(st.ymd.slice(5, 7))); if (place && place.season !== now.id) stage3(now);
   draw();
 }
@@ -98,8 +95,42 @@ function draw() {
   $('clock').textContent = clock(m); $('src').textContent = st.play ? '해 뜰 때부터 질 때까지' : st.own ? '직접 고른 시각' : sum.windows.length ? '이날 얼굴이 가장 밝은 때' : '이날 그나마 덜 어두운 때'; $('cap').textContent = `${st.ymd.slice(2).replaceAll('-', '.')}  ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; $('verdict').textContent = SAY[l.kind]; $('time').setAttribute('aria-valuetext', `${clock(m)}, ${SAY[l.kind]}`);
   $('where').textContent = { good: '해가 얼굴 앞쪽에서 비춰요.', edge: '해가 옆에서 비춰요.', back: l.dark ? '해가 모델 등 뒤에 가려져 있어요.' : '해가 모델 등 뒤에 있어요.', top: '해가 머리 위에 있어요.', shade: '', low: '해가 땅에 거의 닿아 있어요.', night: '' }[l.kind];
   if (l.kind === 'shade') $('where').textContent = `${['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(l.az / 45) % 8]}쪽 건물이나 언덕이 해를 가려요.`;
-  $('fix').textContent = sum.windows.length ? `얼굴이 밝은 시간 ${sum.windows.map((w) => `${clock(w.from)}${w.to > w.from ? `~${clock(w.to)}` : ''}`).join(', ')}` : '이날은 얼굴이 환하게 밝은 시간이 없어요.';
+  if (l.kind !== 'night') $('where').textContent += cloudText();
+  $('fix').firstChild.data = sum.windows.length ? `얼굴이 밝은 시간 ${windowsText(sum)}` : '이날은 얼굴이 환하게 밝은 시간이 없어요. ';
   dirty = true; atlas.paint(st.ymd, m);
+}
+
+// ── 결과를 본 다음 할 일: 캘린더에 담기, 친구에게 보내기
+const planUrl = () => new URL(`places/${spot.id}/?d=${st.ymd}&t=${Math.round(st.min / 5) * 5}`, ROOT).href;
+let hush; const say = (m) => { $('msg').textContent = m; $('turn').classList.add('done'); clearTimeout(hush); hush = setTimeout(() => { $('msg').textContent = ''; }, 4500); };
+$('save').addEventListener('click', () => {
+  const min = Math.round(st.min / 5) * 5, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics(spot, st.ymd, min, lightAt(min).kind, planUrl())], { type: 'text/calendar' })); a.download = `${spot.id}-${st.ymd}.ics`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); say(`${dateKo(st.ymd)} ${clock(min)} 일정 파일을 받았어요. 열면 캘린더에 들어가요.`);
+});
+$('send').addEventListener('click', async () => {
+  const min = Math.round(st.min / 5) * 5, text = planText(spot, st.ymd, min, lightAt(min).kind), url = planUrl();
+  try { if (navigator.share) await navigator.share({ title: '역광 주의', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); say('약속 문구와 주소를 복사했어요. 채팅창에 붙여 넣으세요.'); } }
+  catch (e) { if (e.name !== 'AbortError') say('보내지 못했어요. 주소창의 주소를 복사해 주세요.'); }
+});
+
+// ── 구름 예보: 앞으로 14일 안의 날짜만 읽고, 못 읽으면 말없이 뺀다
+let cloud = { key: '' };
+async function readCloud() {
+  const key = `${spot.id}|${st.ymd}`, ahead = (Date.parse(st.ymd) - Date.parse(today)) / 864e5; if (cloud.key === key) return;
+  cloud = { key }; if (ahead < 0 || ahead > 14) return;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${spot.stand[0].toFixed(2)}&longitude=${spot.stand[1].toFixed(2)}&hourly=cloud_cover&timezone=Asia%2FSeoul&start_date=${st.ymd}&end_date=${st.ymd}`, { signal: AbortSignal.timeout(8000) });
+    const j = r.ok && await r.json(); if (j && cloud.key === key) { cloud.at = j.hourly.cloud_cover; draw(); }
+  } catch { /* 예보가 없어도 해와 그늘 계산은 그대로 보여 준다 */ }
+}
+const cloudText = () => { const c = cloud.at?.[Math.round(st.min / 60)]; return c == null ? '' : c >= 80 ? ` 구름 ${c}% 예보라 흐려요.` : ` 구름 ${c}% 예보예요.`; };
+
+// ── 첫 화면 아래: 이날의 밝은 시각 순서와 이 명소의 달마다 표
+const ask = list.questions.find((x) => x.slug === document.body.dataset.ask); let yearKey = '';
+function below() {
+  $('order-head').textContent = orderHead(st.ymd, ask); $('order').innerHTML = orderList(list.spots, st.ymd, ROOT.pathname, ask);
+  const y = yearOf(st.ymd); if (yearKey !== spot.id + y) { yearKey = spot.id + y; $('year').innerHTML = yearTable(spot, y); }
 }
 
 $('date').value = st.ymd;
@@ -169,9 +200,9 @@ async function show(id, first) {
   spot = next; CAM = spot.cam; map = m; world.fog.far = spot.haze; stage3(kit.season(Number(st.ymd.slice(5, 7))));
   const c = dir(180 + 14 + CAM).multiplyScalar(470); spot.rise = map.near ? Math.max(...[[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]].map(([x, z]) => world3.heightAt(map, c.x + x, c.z + z))) : 0;
   const i = list.spots.indexOf(spot), rank = (s) => (s.rank ? `${s.rank}위 ` : '') + s.name;
-  document.title = `${spot.name} 사진, 몇 시에 찍을까 | 역광 주의`; $('title').innerHTML = spot.name;
+  document.title = location.pathname === FIRST.path && spot.id === HERE ? FIRST.title : `${spot.name} 사진, 몇 시에 찍어야 얼굴이 밝을까 | 역광 주의`; $('title').innerHTML = spot.name;
   canvas.setAttribute('aria-label', `${spot.where}에서 ${spot.back} 배경으로 사진을 찍는 두 사람. 끌어서 돌려 볼 수 있어요.`);
-  $('spot').textContent = `${spot.where}에서 ${spot.back} 배경으로, 몇 시에 찍을까요?`;
+  $('spot').textContent = spotLine(spot);
   $('plate').hidden = !spot.rank; if (spot.rank) { $('plate').href = spot.url; $('plate').innerHTML = `AI 추천 관광 명소 <b>${spot.rank}위</b><small>출처 GenRank.com</small>`; }
   const move = spot.prev && spot.rank ? (spot.prev > spot.rank ? `지난주 ${spot.prev}위에서 올랐어요. ` : spot.prev < spot.rank ? `지난주 ${spot.prev}위에서 내려왔어요. ` : '지난주와 같은 순위예요. ') : '';
   $('rank').innerHTML = `${move}${spot.pick ? `<a href="${spot.pick.url}">“${spot.pick.q}”에서 최근 4주 답변 ${spot.pick.of}개 중 ${spot.pick.n}개가 ${spot.pick.name} 언급</a>` : ''}<br>출처: GenRank.com${list.week ? `, ${list.week}` : ''}`;
@@ -179,12 +210,12 @@ async function show(id, first) {
   atlas.pick(spot.id); size(); look(first && qs.get('v') === 'far' ? 'far' : 'near'); loadDay(); $('load').hidden = true;
 }
 function go(id, keep) { // 지도에서 고르면 보던 시각을 그대로 쓴다
-  atlas.close(); const u = new URL(location.href); u.search = `?p=${id}&d=${st.ymd}`; history.pushState({ id }, '', u); qs.delete('t'); if (!keep || !st.own) st.min = null; show(id); }
-addEventListener('popstate', () => show(new URLSearchParams(location.search).get('p')));
+  atlas.close(); history.pushState({ id }, '', new URL(`places/${id}/?d=${st.ymd}`, ROOT)); qs.delete('t'); if (!keep || !st.own) st.min = null; show(id); }
+addEventListener('popstate', () => show(inUrl()));
 atlas.start(list, { go, light: (s, ymd, min) => lightOf(s, ymd, min).kind,
-  best: (s, ymd) => { const q = summarize(dayOf(s, ymd)); return q.best.kind === 'good' ? clock(q.best.min) : ''; },
+  best: (s, ymd) => { const q = sumOf(s, ymd); return q.best.kind === 'good' ? clock(q.best.min) : ''; },
   day: (d) => { if (okDate(d)) { stop(); setDay(d); } }, today, now: () => { const n = new Date(Date.now() + 9 * 3600e3); st.own = true; const m = n.getUTCHours() * 60 + n.getUTCMinutes(); st.min = m; stop(); setDay(today); st.dark = Math.abs(st.min - m) > 10; atlas.paint(st.ymd, Math.round(st.min / 5) * 5); },
   why: () => (st.dark ? '지금은 해가 없어서 가장 가까운 해 뜬 시각으로 맞췄어요. ' : st.own ? '' : `${spot.name}에서 ${sum.windows.length ? '얼굴이 가장 밝은 때' : '그나마 덜 어두운 때'}로 맞춰 뒀어요. `),
   time: (v) => { stop(); st.own = true; st.min = Math.max(rows[0].min, Math.min(rows.at(-1).min, v)); $('time').value = st.min; draw(); }, clock });
-await show(qs.get('p') || 'gwangan-bridge', true); requestAnimationFrame(tick);
+await show(inUrl(), true); requestAnimationFrame(tick);
 window.__three = { gl, st, cam, ctl, world, place: () => place, touch: () => { dirty = fresh = true; }, cost: () => { const px = new Uint8Array(4), g = gl.getContext(), go = (f) => { const t = performance.now(); fresh = f; render(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return Math.round(performance.now() - t); }; go(true); return [go(true), go(false), go(false)]; }, frames: () => frames, render, spots: list.spots };

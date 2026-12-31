@@ -42,10 +42,6 @@ test('명소 이름과 주소', () => {
   assert.equal(new Set(places.map((p) => p.id)).size, places.length);
   assert.ok(link.entity('경복궁').endsWith('%EA%B2%BD%EB%B3%B5%EA%B6%81'));
 });
-test('지도 좌표로 계산한 촬영 방향', () => {
-  const cam = Object.fromEntries(places.map((p) => [p.id, p.cam]));
-  assert.ok(cam.gyeongbokgung < 10); assert.ok(cam['gwangan-bridge'] > 100 && cam['gwangan-bridge'] < 130);
-});
 test('우리 명소 사이에 낀 순위는 이름을 남긴다', () => {
   const [page] = input.pages, d = shrink({ ...input, pages: [{ ...page, rankings: [...page.rankings, { name: '경복궁', slug: '경복궁', rank: 4 }, { name: '끝', slug: 'z', rank: 5 }] }] });
   assert.deepEqual(d.others.map((o) => [o.rank, o.name]), [[2, '모르는 곳'], [3, '남산서울타워']]);

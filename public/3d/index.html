@@ -6,17 +6,19 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="3d.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><main>
+<body data-place="" data-ask=""><main>
 <div class="sheet"><section class="stage" id="stage"><canvas id="view" role="img"></canvas><div class="veil"></div>
 <header class="name"><p class="rank-line"><a id="plate" hidden></a></p>
 <div class="title"><h1 id="title">역광 주의</h1><span class="hop"><button id="prev"></button><button id="next"></button></span></div>
 <p id="spot"></p></header>
 <figure class="print"><canvas id="photo" role="img" aria-label="이 시각에 찍힌 사진"></canvas><figcaption id="cap"></figcaption></figure>
 <p id="turn">끌어서 한 바퀴 돌려 보세요</p>
+<p id="msg" role="status"></p>
 <p id="load" role="status">빛을 불러오는 중이에요</p></section>
 <div class="dock">
-<div class="say"><p id="src"></p><p id="clock"></p><p><span id="verdict"></span> <span id="where"></span></p></div>
-<div class="day"><input id="time" type="range" step="5" aria-label="찍을 시각"><div class="ends"><span id="rise"></span><span id="fix"></span><span id="set"></span></div></div>
+<div class="say"><p id="src"></p><p id="clock"></p><p><span id="verdict"></span> <span id="where"></span></p>
+<div class="act"><button id="save">캘린더에 담기</button><button id="send">친구에게 보내기</button></div></div>
+<div class="day"><input id="time" type="range" step="5" aria-label="찍을 시각"><div class="ends"><span id="rise"></span><span id="fix"> <button id="later" hidden></button></span><span id="set"></span></div></div>
 <div class="tools"><button id="best">얼굴이 가장 밝은 때</button><button id="play">하루 흘려 보기</button><input id="date" type="date" aria-label="날짜">
 <span class="views" role="group" aria-label="보는 자리"><button id="near" aria-pressed="true">가까이</button><button id="far" aria-pressed="false">동네</button></span></div>
 <button id="mini" class="mini" aria-expanded="false" aria-controls="atlas"><svg viewBox="0 0 330 570" aria-hidden="true"></svg><span>순위 지도</span></button>
@@ -28,8 +30,10 @@
 <div class="atlas-set"><label>날짜 <input id="atlas-date" type="date"></label><button id="atlas-now">지금 시각으로</button></div></div>
 <div class="atlas-map"><svg id="chart" viewBox="0 0 600 590" role="group" aria-label="명소 지도"></svg><p id="atlas-key">불이 켜진 곳이 이 시각에 얼굴이 밝은 곳이에요. 지도에는 3D로 볼 수 있는 13곳만 있고, 숫자는 AI 추천 순위, 흰 점은 실제 위치예요.</p></div>
 <div class="atlas-list"><p id="atlas-head"></p><ol id="ranks"></ol><p id="atlas-src"></p></div></section>
+<section class="more"><div><h2 id="order-head"><!--목록 제목--></h2><ol id="order"><!--목록--></ol><nav id="asks" aria-label="AI에게 물은 질문별로 보기"><!--질문--></nav></div>
+<div id="year"><!--달마다--></div></section>
 <footer class="notes"><div><p class="about"><b>역광 주의</b> AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지 알려 드려요.</p><p id="rank"></p></div>
 <div><!--답변-->
-<p>지도 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, 땅 높이 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. 층수가 적히지 않은 건물은 높이를 어림했고, 구름과 나무 그늘은 계산하지 않아요. 가까이 화면의 배경은 실제 장소 사진을 보고 만든 모형이고, 옆과 뒤의 풍경은 그 방향에 있는 것을 어림해 세웠어요.</p></div></footer>
+<p>지도 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, 땅 높이 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. 구름 예보 <a href="https://open-meteo.com/">Open-Meteo</a>. 층수가 적히지 않은 건물은 높이를 어림했고, 구름과 나무 그늘은 시각 계산에 넣지 않아요. 가까이 화면의 배경은 실제 장소 사진을 보고 만든 모형이고, 옆과 뒤의 풍경은 그 방향에 있는 것을 어림해 세웠어요.</p></div></footer>
 <noscript><p class="notes">자바스크립트를 켜면 명소를 3D로 볼 수 있어요.</p></noscript>
 </main><script type="module" src="main.js"></script></body></html>
