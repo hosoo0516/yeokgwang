@@ -1,18 +1,44 @@
 import { clock, summarize } from '../light.js';
-import { lightOf, dayOf, sumOf, nextBright } from '../day.js';
-import { SAY, dateKo, spotLine, windowsText, yearOf, yearTable, orderHead, orderList, planText, ics } from '../views.js';
+import { lightOf, dayOf, sumOf, nextBright, topBright } from '../day.js';
+import { SAY, dateKo, spotLine, whenText, fixText, yearOf, yearTable, orderHead, orderList, planText, ics, hasAlarm, plateText, rankNote, weekStrip, soonList, planCell } from '../views.js';
 const $ = (id) => document.getElementById(id), R = Math.PI / 180;
-const fail = (t) => { $('load').hidden = false; $('load').textContent = t; };
+// 기다리는 동안과 실패했을 때의 안내. retry를 주면 다시 불러오는 단추가 함께 나온다
+let slow = [];
+function wait(t, retry = () => location.reload()) { note(t); slow = [setTimeout(() => note(list ? '조금 더 걸리고 있어요. 아래 시각은 이미 나와 있으니 먼저 보셔도 돼요.' : '조금 더 걸리고 있어요.'), 5000), setTimeout(() => note('인터넷이 느려서 아직 받지 못했어요.', retry), 15000)]; }
+function note(t, retry) { $('load').hidden = false; $('load').firstElementChild.textContent = t; $('again').hidden = !retry; $('again').onclick = retry || null; }
+const ready = () => { slow.forEach(clearTimeout); $('load').hidden = true; };
+const fail = (t, retry) => { slow.forEach(clearTimeout); note(t, retry); };
 let T, OrbitControls, people, world3, atlas, air, kit, sets, backs, list;
-try {
-  [T, { OrbitControls }, people, world3, atlas, air, kit, sets, backs, list] = await Promise.all([import('three'), import('three/addons/controls/OrbitControls.js'), import('./people.js'), import('./world.js'), import('./atlas.js'), import('./sky.js'), import('./kit.js'), import('./sets.js'), import('./backs.js'),
-    fetch('spots.json').then((r) => { if (!r.ok) throw 0; return r.json(); })]);
-} catch { fail('3D 자료를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고쳐 주세요.'); throw new Error('3D load'); }
+wait('AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지 보여 드려요. 빛을 불러오는 중이에요');
+
+// ── 주소에서 명소, 날짜, 시각을 읽는다
+const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), qs = new URLSearchParams(location.search), DATA = document.body.dataset;
+const okDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !Number.isNaN(Date.parse(d));
+const st = { ymd: okDate(qs.get('d')) ? qs.get('d') : today, min: null, play: null, own: false }; // own: 사용자가 시각을 직접 골랐는지
+const parts = Promise.all([import('three'), import('three/addons/controls/OrbitControls.js'), import('./people.js'), import('./world.js'), import('./atlas.js'), import('./sky.js'), import('./kit.js'), import('./sets.js'), import('./backs.js')]);
+parts.catch(() => {});
+try { const r = await fetch('spots.json', { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw 0; list = await r.json(); }
+catch { document.body.classList.add('off'); fail(`명소 자료를 불러오지 못했어요. 아래에는 ${dateKo(DATA.built)} 시각이 적혀 있어요.`, () => location.reload()); throw new Error('spots load'); }
+const ROOT = new URL('../', document.baseURI), HERE = DATA.home ? topBright(list.spots, today).id : DATA.place; // 첫 주소는 오늘 얼굴이 밝은 곳 가운데 AI 추천 순위가 가장 높은 명소로 연다
+const inUrl = () => new URLSearchParams(location.search).get('p') || location.pathname.match(/\/places\/([\w-]+)/)?.[1] || HERE;
+const find = (id) => list.spots.find((s) => s.id === id) || list.spots.find((s) => s.id === HERE);
+// 3D보다 먼저, 고른 명소와 날짜의 답을 글로 적는다. 3D가 늦거나 끝내 안 떠도 이 답은 맞다
+function tell(s) {
+  target = s;
+  const q = sumOf(s, st.ymd), t = st.own ? st.min : Number(qs.get('t')) || null, min = Math.max(q.sunrise, Math.min(q.sunset, t ?? q.best.min));
+  $('title').textContent = s.name; $('spot').textContent = spotLine(s); $('plate').href = s.url; $('plate').innerHTML = plateText(s); $('rank').innerHTML = rankNote(s, list.src, today);
+  $('src').textContent = t === null ? whenText(q, st.ymd) : `${dateKo(st.ymd)}, 직접 고른 시각`; $('clock').textContent = clock(Math.round(min / 5) * 5); $('verdict').textContent = SAY[lightOf(s, st.ymd, min).kind]; $('where').textContent = '';
+  $('rise').textContent = `해 뜸 ${clock(q.sunrise)}`; $('set').textContent = `해 짐 ${clock(q.sunset)}`; $('fix').firstChild.data = fixText(q); $('later').hidden = true;
+}
+let locked = true, target; const busy = (on) => { locked = on; for (const q of ['.act', '.day', '.tools', '.views']) document.querySelector(q).inert = on; }; // 자리를 세우는 동안에는 이전 명소에 맞춰진 단추를 잠근다
+busy(true); tell(find(inUrl()));
+try { [T, { OrbitControls }, people, world3, atlas, air, kit, sets, backs] = await parts; }
+catch { document.body.classList.add('off'); fail('3D 자료를 불러오지 못했어요. 아래 시각은 그대로 보셔도 돼요.', () => location.reload()); throw new Error('3D load'); }
 
 const canvas = $('view'), stage = $('stage'), photo = $('photo'), photo2d = photo.getContext('2d');
 let gl;
 try { gl = new T.WebGLRenderer({ canvas, antialias: true }); }
-catch { fail('이 기기에서는 3D를 그릴 수 없어요.'); throw new Error('no webgl'); }
+catch { document.body.classList.add('off'); fail('이 기기에서는 3D를 그릴 수 없어요. 아래에 적힌 시각은 그대로 쓸 수 있어요.'); throw new Error('no webgl'); }
 gl.setPixelRatio(Math.min(devicePixelRatio, 2));
 gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
 gl.toneMapping = T.NeutralToneMapping; gl.toneMappingExposure = 1.22; gl.autoClear = false;
@@ -61,13 +87,8 @@ function shadowBox(near) {
 const sunAt = new T.Vector3(0, 1, 0);
 
 // ── 시각
-const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), qs = new URLSearchParams(location.search);
 if (qs.has('og')) document.documentElement.classList.add('og'); // 공유 그림을 찍을 때 조작 단추를 숨긴다
-const ROOT = new URL('../', document.baseURI), HERE = document.body.dataset.place || 'gwangan-bridge'; // 사이트 첫 주소와 이 페이지의 명소
-const inUrl = () => new URLSearchParams(location.search).get('p') || location.pathname.match(/\/places\/([\w-]+)/)?.[1] || HERE;
 const FIRST = { path: location.pathname, title: document.title }; // 첫 화면과 질문 페이지는 받은 제목을 그대로 둔다
-const okDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !Number.isNaN(Date.parse(d));
-const st = { ymd: okDate(qs.get('d')) ? qs.get('d') : today, min: null, play: null, own: false }; // own: 사용자가 시각을 직접 골랐는지
 let rows, sum;
 const TRACK = { good: '#eba93c', edge: '#e9d6b2' };
 const lightAt = (min) => lightOf(spot, st.ymd, min);
@@ -83,7 +104,7 @@ function loadDay() {
   const next = sum.windows.length ? null : nextBright(spot, st.ymd); $('later').hidden = !next; if (next) { $('later').textContent = `${dateKo(next)}부터 있어요`; $('later').onclick = () => { stop(); st.own = false; setDay(next); }; }
   below(); readCloud();
   const now = kit.season(Number(st.ymd.slice(5, 7))); if (place && place.season !== now.id) stage3(now);
-  draw();
+  draw(); if (locked && !st.own) st.min = null;
 }
 function draw() {
   fresh = true; st.dark = false;
@@ -92,12 +113,12 @@ function draw() {
   amb.intensity = 1.75 + 0.1 * up; amb.color.copy(tone.zenith).lerp(tone.horizon, 0.55); amb.groundColor.copy(tone.horizon).multiplyScalar(0.8);
   world.fog.color.copy(tone.horizon); air.setSky(tone, d, l.dark || l.alt <= 0 ? 0.35 : 1);
   const m = Math.round(st.min / 5) * 5;
-  $('clock').textContent = clock(m); $('src').textContent = st.play ? '해 뜰 때부터 질 때까지' : st.own ? '직접 고른 시각' : sum.windows.length ? '이날 얼굴이 가장 밝은 때' : '이날 그나마 덜 어두운 때'; $('cap').textContent = `${st.ymd.slice(2).replaceAll('-', '.')}  ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; $('verdict').textContent = SAY[l.kind]; $('time').setAttribute('aria-valuetext', `${clock(m)}, ${SAY[l.kind]}`);
+  dirty = true; atlas.paint(st.ymd, m); if (locked) { tell(target); return; } // 새 명소를 기다리는 동안 이전 명소의 답을 적지 않는다
+  $('clock').textContent = clock(m); $('src').textContent = st.play ? '해 뜰 때부터 질 때까지' : st.own ? `${dateKo(st.ymd)}, 직접 고른 시각` : whenText(sum, st.ymd); $('cap').textContent = `${st.ymd.slice(2).replaceAll('-', '.')}  ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; $('verdict').textContent = SAY[l.kind]; $('time').setAttribute('aria-valuetext', `${clock(m)}, ${SAY[l.kind]}`);
   $('where').textContent = { good: '해가 얼굴 앞쪽에서 비춰요.', edge: '해가 옆에서 비춰요.', back: l.dark ? '해가 모델 등 뒤에 가려져 있어요.' : '해가 모델 등 뒤에 있어요.', top: '해가 머리 위에 있어요.', shade: '', low: '해가 땅에 거의 닿아 있어요.', night: '' }[l.kind];
   if (l.kind === 'shade') $('where').textContent = `${['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(l.az / 45) % 8]}쪽 건물이나 언덕이 해를 가려요.`;
   if (l.kind !== 'night') $('where').textContent += cloudText();
-  $('fix').firstChild.data = sum.windows.length ? `얼굴이 밝은 시간 ${windowsText(sum)}` : '이날은 얼굴이 환하게 밝은 시간이 없어요. ';
-  dirty = true; atlas.paint(st.ymd, m);
+  $('fix').firstChild.data = fixText(sum);
 }
 
 // ── 결과를 본 다음 할 일: 캘린더에 담기, 친구에게 보내기
@@ -106,35 +127,51 @@ let hush; const say = (m) => { $('msg').textContent = m; $('turn').classList.add
 $('save').addEventListener('click', () => {
   const min = Math.round(st.min / 5) * 5, a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics(spot, st.ymd, min, lightAt(min).kind, planUrl())], { type: 'text/calendar' })); a.download = `${spot.id}-${st.ymd}.ics`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000); say(`${dateKo(st.ymd)} ${clock(min)} 일정 파일을 받았어요. 열면 캘린더에 들어가요.`);
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); say(`${dateKo(st.ymd)} ${clock(min)} 일정 파일을 받았어요. ${hasAlarm(st.ymd) ? '전날 저녁 8시 알림도 들어 있어요.' : '열면 캘린더에 들어가요.'}`); keep(min);
 });
 $('send').addEventListener('click', async () => {
-  const min = Math.round(st.min / 5) * 5, text = planText(spot, st.ymd, min, lightAt(min).kind), url = planUrl();
-  try { if (navigator.share) await navigator.share({ title: '역광 주의', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); say('약속 문구와 주소를 복사했어요. 채팅창에 붙여 넣으세요.'); } }
+  const min = Math.round(st.min / 5) * 5, text = planText(spot, st.ymd, min, lightAt(min).kind), url = planUrl(), mine = { id: spot.id, ymd: st.ymd };
+  try { if (navigator.share) await navigator.share({ title: '역광 주의', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); say('약속 문구와 주소를 복사했어요. 채팅창에 붙여 넣으세요.'); } keep(min, mine); }
   catch (e) { if (e.name !== 'AbortError') say('보내지 못했어요. 주소창의 주소를 복사해 주세요.'); }
 });
 
-// ── 구름 예보: 앞으로 14일 안의 날짜만 읽고, 못 읽으면 말없이 뺀다
+// ── 다시 왔을 때: 담아 두거나 보낸 약속을 이 브라우저에만 적어 두고 맨 앞에 보여 준다
+const box = { get: () => { try { return JSON.parse(localStorage.getItem('yeokgwang:plan')); } catch { return null; } }, set: (v) => { try { v ? localStorage.setItem('yeokgwang:plan', JSON.stringify(v)) : localStorage.removeItem('yeokgwang:plan'); } catch { /* 저장을 막아 둔 브라우저에서는 약속 칸만 빠진다 */ } } };
+const keep = (min, at = { id: spot.id, ymd: st.ymd }) => { box.set({ ...at, min }); week(); };
+const strip = weekStrip(list.spots, today, ROOT.pathname, list.src);
+function week() { $('week').innerHTML = planCell(box.get(), list.spots, today, ROOT.pathname) + strip; }
+$('week').addEventListener('click', (e) => {
+  if (e.target.id === 'unplan') { box.set(null); week(); return; }
+  const a = e.target.closest('[data-id]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); go(a.dataset.id, false, a.dataset.day);
+});
+week();
+if (DATA.built !== today) $('soon').innerHTML = soonList(list.spots, today, ROOT.pathname, list.src); // 페이지를 만든 날이 지났으면 오늘 기준으로 다시 쓴다
+
+// ── 구름 예보: 앞으로 14일 안의 날짜만 읽는다. 받는 중, 못 받음, 아직 없음을 모두 글로 알린다
 let cloud = { key: '' };
 async function readCloud() {
   const key = `${spot.id}|${st.ymd}`, ahead = (Date.parse(st.ymd) - Date.parse(today)) / 864e5; if (cloud.key === key) return;
-  cloud = { key }; if (ahead < 0 || ahead > 14) return;
+  cloud = { key, say: '' }; if (ahead < 0) return; if (ahead > 14) { cloud.say = ' 구름 예보는 2주 전부터 나와요.'; return; }
+  cloud.say = ' 구름 예보를 받는 중이에요.';
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${spot.stand[0].toFixed(2)}&longitude=${spot.stand[1].toFixed(2)}&hourly=cloud_cover&timezone=Asia%2FSeoul&start_date=${st.ymd}&end_date=${st.ymd}`, { signal: AbortSignal.timeout(8000) });
-    const j = r.ok && await r.json(); if (j && cloud.key === key) { cloud.at = j.hourly.cloud_cover; draw(); }
-  } catch { /* 예보가 없어도 해와 그늘 계산은 그대로 보여 준다 */ }
+    if (!r.ok) throw 0; const j = await r.json(); if (cloud.key !== key) return; cloud.at = j.hourly.cloud_cover;
+    if (!cloud.at?.some((v) => v != null)) cloud = { key, say: ' 이날 구름 예보는 아직 없어요.' };
+  } catch { if (cloud.key === key) cloud.say = ' 구름 예보는 지금 받지 못했어요.'; } // 예보가 없어도 해와 그늘 계산은 그대로 보여 준다
+  if (cloud.key === key && !locked) draw();
 }
-const cloudText = () => { const c = cloud.at?.[Math.round(st.min / 60)]; return c == null ? '' : c >= 80 ? ` 구름 ${c}% 예보라 흐려요.` : ` 구름 ${c}% 예보예요.`; };
+const cloudText = () => { const c = cloud.at?.[Math.round(st.min / 60)]; return c == null ? cloud.say || '' : c >= 80 ? ` 구름 ${c}% 예보라 흐려요.` : ` 구름 ${c}% 예보예요.`; };
 
 // ── 첫 화면 아래: 이날의 밝은 시각 순서와 이 명소의 달마다 표
-const ask = list.questions.find((x) => x.slug === document.body.dataset.ask); let yearKey = '';
+const ask = list.questions.find((x) => x.slug === DATA.ask); let yearKey = '';
 function below() {
   $('order-head').textContent = orderHead(st.ymd, ask); $('order').innerHTML = orderList(list.spots, st.ymd, ROOT.pathname, ask);
   const y = yearOf(st.ymd); if (yearKey !== spot.id + y) { yearKey = spot.id + y; $('year').innerHTML = yearTable(spot, y); }
 }
 
 $('date').value = st.ymd;
-$('date').addEventListener('change', (e) => { if (okDate(e.target.value)) { stop(); setDay(e.target.value); } });
+$('date').addEventListener('change', (e) => { if (okDate(e.target.value)) { stop(); setDay(e.target.value); } else { e.target.value = st.ymd; say('날짜를 읽지 못해 보던 날로 돌려놓았어요.'); } });
 function setDay(d) { st.ymd = d; $('date').value = d; if (!st.own) st.min = null; qs.delete('t'); loadDay(); } // 시각을 직접 고르지 않았으면 그날의 가장 밝은 때로 다시 맞춘다
 $('time').addEventListener('input', (e) => { stop(); st.own = true; st.min = Number(e.target.value); draw(); });
 $('best').addEventListener('click', () => { stop(); st.own = false; st.min = sum.best.min; $('time').value = st.min; draw(); });
@@ -192,26 +229,26 @@ function stage3(sea) {
 }
 // ── 명소 바꾸기
 async function show(id, first) {
-  const next = list.spots.find((s) => s.id === id) || list.spots.find((s) => s.id === 'gwangan-bridge'), mine = ++seq;
-  stop(); $('load').textContent = `${next.name} 자리를 세우는 중이에요`; $('load').hidden = false;
-  let m; try { const r = await fetch(`map/${next.id}.json`); if (!r.ok) throw 0; m = await r.json(); } catch { if (mine === seq) fail('이 명소의 3D 자료를 불러오지 못했어요. 다시 골라 주세요.'); return; }
+  const next = find(id), mine = ++seq;
+  if (next.id !== id) say('찾는 명소가 없어서 다른 곳을 보여 드려요.');
+  stop(); busy(true); tell(next); slow.forEach(clearTimeout); wait(`${next.name} 자리를 세우는 중이에요`, () => show(id, first));
+  let m; try { const r = await fetch(`map/${next.id}.json`, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw 0; m = await r.json(); } catch { if (mine === seq) fail(`${next.name}의 3D 자료를 불러오지 못했어요.`, () => show(id, first)); return; }
   if (mine !== seq) return;
   await new Promise((r) => setTimeout(r, 30));
   spot = next; CAM = spot.cam; map = m; world.fog.far = spot.haze; stage3(kit.season(Number(st.ymd.slice(5, 7))));
   const c = dir(180 + 14 + CAM).multiplyScalar(470); spot.rise = map.near ? Math.max(...[[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]].map(([x, z]) => world3.heightAt(map, c.x + x, c.z + z))) : 0;
   const i = list.spots.indexOf(spot), rank = (s) => (s.rank ? `${s.rank}위 ` : '') + s.name;
-  document.title = location.pathname === FIRST.path && spot.id === HERE ? FIRST.title : `${spot.name} 사진, 몇 시에 찍어야 얼굴이 밝을까 | 역광 주의`; $('title').innerHTML = spot.name;
+  document.title = location.pathname === FIRST.path && spot.id === HERE ? FIRST.title : `${spot.name} 사진, 몇 시에 찍어야 얼굴이 밝을까 | 역광 주의`;
   canvas.setAttribute('aria-label', `${spot.where}에서 ${spot.back} 배경으로 사진을 찍는 두 사람. 끌어서 돌려 볼 수 있어요.`);
-  $('spot').textContent = spotLine(spot);
-  $('plate').hidden = !spot.rank; if (spot.rank) { $('plate').href = spot.url; $('plate').innerHTML = `AI 추천 관광 명소 <b>${spot.rank}위</b><small>출처 GenRank.com</small>`; }
-  const move = spot.prev && spot.rank ? (spot.prev > spot.rank ? `지난주 ${spot.prev}위에서 올랐어요. ` : spot.prev < spot.rank ? `지난주 ${spot.prev}위에서 내려왔어요. ` : '지난주와 같은 순위예요. ') : '';
-  $('rank').innerHTML = `${move}${spot.pick ? `<a href="${spot.pick.url}">“${spot.pick.q}”에서 최근 4주 답변 ${spot.pick.of}개 중 ${spot.pick.n}개가 ${spot.pick.name} 언급</a>` : ''}<br>출처: GenRank.com${list.week ? `, ${list.week}` : ''}`;
   for (const [b, s, t] of [['prev', list.spots[i - 1], '앞 순위'], ['next', list.spots[i + 1], '다음 순위']]) { $(b).hidden = !s; if (s) { $(b).innerHTML = b === 'prev' ? '←' : '→'; $(b).setAttribute('aria-label', `${t}: ${rank(s)}`); $(b).title = rank(s); $(b).onclick = () => go(s.id); } }
-  atlas.pick(spot.id); size(); look(first && qs.get('v') === 'far' ? 'far' : 'near'); loadDay(); $('load').hidden = true;
+  atlas.pick(spot.id); size(); look(first && qs.get('v') === 'far' ? 'far' : 'near'); busy(false); loadDay(); ready();
 }
-function go(id, keep) { // 지도에서 고르면 보던 시각을 그대로 쓴다
-  atlas.close(); history.pushState({ id }, '', new URL(`places/${id}/?d=${st.ymd}`, ROOT)); qs.delete('t'); if (!keep || !st.own) st.min = null; show(id); }
-addEventListener('popstate', () => show(inUrl()));
+function go(id, keep, day = st.ymd) { // 지도에서 고르면 보던 시각을 그대로 쓴다. 떠나는 화면의 날짜와 시각을 적어 두어 뒤로 가면 그대로 돌아온다
+  atlas.close(); history.replaceState({ ymd: st.ymd, min: st.own ? st.min : null }, ''); st.ymd = day; $('date').value = day; history.pushState({ id }, '', new URL(`places/${id}/?d=${st.ymd}`, ROOT)); qs.delete('t'); if (!keep || !st.own) { st.min = null; st.own = false; } show(id); }
+addEventListener('popstate', (e) => {
+  const d = new URLSearchParams(location.search).get('d'); st.ymd = e.state?.ymd || (okDate(d) ? d : today); st.min = e.state?.min ?? null; st.own = st.min !== null;
+  qs.delete('t'); $('date').value = st.ymd; atlas.close(); show(inUrl());
+});
 atlas.start(list, { go, light: (s, ymd, min) => lightOf(s, ymd, min).kind,
   best: (s, ymd) => { const q = sumOf(s, ymd); return q.best.kind === 'good' ? clock(q.best.min) : ''; },
   day: (d) => { if (okDate(d)) { stop(); setDay(d); } }, today, now: () => { const n = new Date(Date.now() + 9 * 3600e3); st.own = true; const m = n.getUTCHours() * 60 + n.getUTCMinutes(); st.min = m; stop(); setDay(today); st.dark = Math.abs(st.min - m) > 10; atlas.paint(st.ymd, Math.round(st.min / 5) * 5); },

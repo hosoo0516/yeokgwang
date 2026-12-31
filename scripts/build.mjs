@@ -2,8 +2,8 @@
 import { mkdir, readFile, writeFile, rm, cp, access } from 'node:fs/promises';
 import { places } from '../src/places.js';
 import { clock } from '../src/light.js';
-import { SAY, esc, weekKo, josa, spotLine, windowsText, yearOf, yearTable, darkText, orderHead, orderList } from '../src/views.js';
-import { sumOf } from '../src/day.js';
+import { SAY, esc, weekKo, josa, spotLine, whenText, fixText, yearOf, yearTable, darkText, orderHead, orderList, plateText, rankNote, rankRows, rankSource, sourceLine, weekStrip, soonList } from '../src/views.js';
+import { sumOf, topBright } from '../src/day.js';
 import { link, usable } from '../src/genrank.js';
 import { plain, whySkipped } from '../src/skip.js';
 import { SPOTS } from '../src/spots.js';
@@ -32,6 +32,9 @@ const byId = Object.fromEntries(spots.map((s) => [s.id, s]));
 // 따로 페이지를 두는 질문: 낮에 찾아갈 곳을 물은 것만
 const asks = data.questions.filter(usable).map((x) => ({ slug: x.slug, text: x.text, url: link.question(x.slug), picks: x.picks.map((k) => ({ id: k.place, n: k.mentions, of: k.trials })) }));
 
+const src = { url: link.category, week: data.sample ? '' : data.week, total: data.total };
+const others = (data.others || []).map((o) => ({ rank: o.rank, name: plain(o.name), url: link.entity(o.slug), why: whySkipped(o.name) }));
+
 // ── 페이지
 function answersFact(list) {
   const n = list.reduce((a, x) => a + (x.answers || 0), 0), t = list.reduce((a, x) => a + (x.withTime || 0), 0), w = list.reduce((a, x) => a + (x.withLight || 0), 0);
@@ -44,14 +47,23 @@ const fill = (html, id, text) => swap(html, html.match(new RegExp(`id="${id}"[^>
 const all = [];
 // path: 주소, id: 처음 보여 줄 명소, ask: 질문 페이지일 때 그 질문
 async function put({ path, title, desc, og, id, ask, named }) {
+  const root = `${BASE}/`;
   const s = byId[id], sum = sumOf(s, today), url = `${ORIGIN}${BASE}${path}`, up = '../'.repeat(path.split('/').length - 2);
   const meta = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${data.sample ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="역광 주의"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${ORIGIN}${BASE}/og/${og}.jpg"><meta name="twitter:card" content="summary_large_image">`;
   let html = swap(shell, shell.match(/<title>.*?<\/title><meta name="robots" content="noindex">/)?.[0] ?? '<title>', meta);
   html = swap(html, '<head>', `<head><base href="${up}3d/">`);
-  html = swap(html, 'data-place="" data-ask=""', `data-place="${id}" data-ask="${ask?.slug || ''}"`);
+  html = swap(html, 'data-place="" data-ask=""', `data-place="${id}" data-ask="${ask?.slug || ''}" data-built="${today}"${path === '/' ? ' data-home="1"' : ''}`);
+  // 출처와 순위도 HTML에 바로 적는다. 숫자마다 그 값이 나온 GenRank.com 페이지로 링크를 단다
+  html = swap(html, '<a id="plate" hidden></a>', `<a id="plate" href="${s.url}">${plateText(s)}</a>`);
+  html = swap(html, '<!--이번 주말-->', weekStrip(spots, today, root, src));
+  html = swap(html, '<!--순위 목록-->', rankRows(spots, others));
+  html = swap(html, '<!--순위 출처-->', rankSource(src, data.questions.map((x) => ({ text: x.text, url: link.question(x.slug) })), today));
+  html = swap(html, '<!--목록 출처-->', `순위를 누르면 GenRank.com의 그 페이지가 열려요. ${sourceLine(src, today)}`);
+  html = swap(html, '<!--달라지는 것-->', soonList(spots, today, root, src));
+  html = swap(html, '<!--이 명소 순위-->', rankNote(s, src, today));
   // 자바스크립트가 돌기 전에도, 검색엔진도 답을 읽을 수 있게 오늘의 결과를 미리 적는다
   if (named) html = fill(html, 'title', s.name);
-  for (const [k, v] of Object.entries({ spot: spotLine(s), src: sum.windows.length ? '이날 얼굴이 가장 밝은 때' : '이날 그나마 덜 어두운 때', clock: clock(sum.best.min), verdict: SAY[sum.best.kind], rise: `해 뜸 ${clock(sum.sunrise)}`, set: `해 짐 ${clock(sum.sunset)}`, fix: sum.windows.length ? `얼굴이 밝은 시간 ${windowsText(sum)}` : '이날은 얼굴이 환하게 밝은 시간이 없어요. ' })) html = fill(html, k, v);
+  for (const [k, v] of Object.entries({ spot: spotLine(s), src: whenText(sum, today), clock: clock(sum.best.min), verdict: SAY[sum.best.kind], rise: `해 뜸 ${clock(sum.sunrise)}`, set: `해 짐 ${clock(sum.sunset)}`, fix: fixText(sum) })) html = fill(html, k, v);
   html = swap(html, '<!--목록 제목-->', esc(orderHead(today, ask)));
   html = swap(html, '<!--목록-->', orderList(spots, today, `${BASE}/`, ask));
   html = swap(html, '<!--질문-->', `<a href="${BASE}/"${ask ? '' : ' aria-current="page"'}>전체</a>${asks.map((x) => `<a href="${BASE}/questions/${x.slug}/"${x === ask ? ' aria-current="page"' : ''}>“${esc(x.text)}”</a>`).join('')}`);
@@ -64,7 +76,7 @@ await rm(dist, { recursive: true, force: true });
 await cp(new URL('public/', root), dist, { recursive: true });
 for (const f of ['sun', 'light', 'shade', 'day', 'views']) await cp(new URL(`src/${f}.js`, root), new URL(`${f}.js`, dist));
 const top = spots[0], first = top.rank ? `<p class="ai">AI 추천 ${top.rank}위 ${josa(top.name, '은', '는')} ${darkText(top, yearOf(today))} <a href="${top.url}">순위 보기</a></p>` : '';
-await put({ path: '/', id: 'gwangan-bridge', og: 'home', title: '역광 주의 | 명소마다 얼굴이 밝게 나오는 시각', desc: 'AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지, 해와 그늘을 3D로 보여 드려요.' });
+await put({ path: '/', id: topBright(spots, today).id, og: 'home', title: '역광 주의 | 명소마다 얼굴이 밝게 나오는 시각', desc: 'AI가 추천한 명소에서 몇 시에 서야 얼굴이 밝게 찍히는지, 해와 그늘을 3D로 보여 드려요.' });
 for (const s of spots) await put({ path: `/places/${s.id}/`, id: s.id, og: s.id, named: true, title: `${s.name} 사진, 몇 시에 찍어야 얼굴이 밝을까 | 역광 주의`,
   desc: `${s.area} ${s.name}, ${s.where}에서 ${josa(s.back, '을', '를')} 배경으로 찍을 때 역광과 그늘을 피하는 시각을 날마다 알려 드려요.` });
 for (const x of asks) await put({ path: `/questions/${x.slug}/`, id: x.picks[0].id, ask: x, og: x.picks[0].id, named: true,
@@ -72,8 +84,9 @@ for (const x of asks) await put({ path: `/questions/${x.slug}/`, id: x.picks[0].
 // 먼저 보낸 /3d/ 링크는 첫 주소로 넘긴다
 await writeFile(new URL('3d/index.html', dist), `<!doctype html><html lang="ko"><meta charset="utf-8"><title>역광 주의</title><meta name="robots" content="noindex"><link rel="canonical" href="${ORIGIN}${BASE}/"><script>location.replace('../' + location.search)</script><p><a href="../">역광 주의 열기</a></p></html>`);
 
-await writeFile(new URL('3d/spots.json', dist), JSON.stringify({ week: data.sample ? '' : weekKo(data.week), total: data.total, url: link.category, asked: data.questions.map((x) => x.text), questions: asks, spots,
-  others: (data.others || []).map((o) => ({ rank: o.rank, name: plain(o.name), why: whySkipped(o.name) })) }));
+await writeFile(new URL('3d/spots.json', dist), JSON.stringify({ src, questions: asks, spots }));
+// 없는 주소로 들어오면 갈 수 있는 명소를 알려 준다
+await writeFile(new URL('404.html', dist), `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 주소예요 | 역광 주의</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${BASE}/3d/3d.css"></head><body><main class="more lost"><div><h1>이 주소에는 명소가 없어요</h1><p>아래에서 골라 주세요. 오늘 얼굴이 밝은 시각 순서예요.</p><ol id="order">${orderList(spots, today, `${BASE}/`)}</ol><p class="small">${sourceLine(src, today)}</p><p><a href="${BASE}/">첫 화면으로</a></p></div></main></body></html>`);
 await writeFile(new URL('robots.txt', dist), data.sample ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${BASE}/sitemap.xml\n`);
 await writeFile(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${all.map((u) => `<url><loc>${ORIGIN}${BASE}${u}</loc><lastmod>${today}</lastmod></url>`).join('')}</urlset>`);
 await writeFile(new URL('.nojekyll', dist), '');
